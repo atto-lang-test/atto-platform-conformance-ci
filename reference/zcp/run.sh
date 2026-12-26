@@ -5,7 +5,7 @@ command -v rustc >/dev/null
 rustc --version
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-for model in region_lifetime multi_operation; do
+for model in region_lifetime multi_operation combined_retention borrowed_ordering; do
   rustc --edition=2021 --test "$model.rs" -o "$tmp/$model"
   "$tmp/$model"
 done
