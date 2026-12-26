@@ -71,16 +71,17 @@ REJECTS_UNSUPPORTED is conformant fail-closed behaviour, not a pass. A06, A07, A
 
 ### Expanded qualification matrix
 
-The runner now covers 112 cases. Nine cover the channel stage
+The runner now covers 138 cases. Nine cover the channel stage
 `Future.map_limit(input, limit, worker, output)` (A14, A15) twelve cover
-`Stream.from_ch`, and thirty-one cover Stream operators (A14, A18). A01-TASK covers ordered task inputs only.
+`Stream.from_ch`, thirty-one cover Stream operators, and twenty-six cover
+`Stream.merge` and `Stream.zip` (A14, A18). A01-TASK covers ordered task inputs only.
 Actor replies still require a separate guest. The first 14 cases retain
 their historical local receipts. Unsupported rejection may happen before
 resolution of Future members and cannot demonstrate operation coverage.
 
-| Backend | Historical 14 | 112 single | 112 multi |
+| Backend | Historical 14 | 138 single | 138 multi |
 | --- | --- | --- | --- |
-| Java | local 14/14 | local 112/112, awaiting review ([receipt](../evidence/std-async-composition-v1-java-single-20261226.json)) | NOT_EXECUTED |
+| Java | local 14/14 | local 138/138, awaiting review ([receipt](../evidence/std-async-composition-v1-java-single-20261226.json)) | NOT_EXECUTED |
 | rs (browser) | rejected | NOT_EXECUTED | NOT_EXECUTED |
 | LLVM | rejected | NOT_EXECUTED | NOT_EXECUTED |
 | Rust native, .NET, Cranelift, Forge, JS, Wasmtime, Wasm, realtime | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED |

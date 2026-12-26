@@ -8,19 +8,19 @@
   "not_ci_evidence": "Local run, not hosted CI or independent review. Actions is disabled on atto-source.java.",
   "compiler": {
     "repo": "atto-lang/atto-source.java",
-    "branch": "feat/stream-operators-20261226",
-    "head": "c3a8f05010718c14f08a8456805d45502477512f"
+    "branch": "feat/stream-merge-zip-20261226",
+    "head": "ef6943f2e891e5d18a7bc5b6e2783d5c3c805111"
   },
   "environment": {
     "os": "macOS arm64",
     "jdk": "OpenJDK 25.0.4.1"
   },
   "date": "2026-12-26",
-  "runs": 1,
+  "runs": 2,
   "summary": {
     "backend": "java",
-    "total": 112,
-    "passed": 112,
+    "total": 138,
+    "passed": 138,
     "failed": 0
   },
   "cases": [
@@ -1150,6 +1150,269 @@
       "exit": 1,
       "stdout": "",
       "stderr": "oreslang: Oreslang source unit 'fixtures/std-async-composition-v1/stream-op-neg-type.atto': [module: __root__] initializer for n has type BOOL but expected INT\n"
+    },
+    {
+      "source": "stream-merge-fair.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "Ok([1, 10, 2, 20, 3, 30])",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-merge-uneven.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "Ok([1, 10, 20, 30])",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-merge-empty-source.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "Ok([10])",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-merge-one.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "Ok([1, 2])",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-merge-ready-first.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "Some(10)Some(20)Some(1)true",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-merge-ops.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "Ok([100, 20, 200, 30])",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-merge-nested.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "73",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-merge-producers.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "249500",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-merge-failure.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "[Err(Error{message=two})]",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-merge-cancel.atto",
+      "plan_ids": [
+        "A14",
+        "A18"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "d#cancelled12",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-merge-cancel-next.atto",
+      "plan_ids": [
+        "A14",
+        "A18"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "#cancelled12",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-merge-release.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "Some(1)210",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-zip-pairs.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "Ok([(1, x), (2, y), (3, z)])",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-zip-shortest.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "Ok([(1, 10), (2, 20)])|left=30",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-zip-right-short.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "Ok([(1, 10)])|left=3",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-zip-three.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "Ok([(1, 10, true), (2, 20, false)])",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-zip-loop.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "11 22 33 ",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-zip-map.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "Ok([11, 22, 33])",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-zip-cancel.atto",
+      "plan_ids": [
+        "A14",
+        "A18"
+      ],
+      "result": "PASS",
+      "exit": 0,
+      "stdout": "#cancelled23",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\n"
+    },
+    {
+      "source": "stream-neg-merge-empty.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "oreslang: Oreslang source unit 'fixtures/std-async-composition-v1/stream-neg-merge-empty.atto': [module: __root__] Stream.merge expects a nonempty List<Stream<T>> with one element type; got ListType[element=INSTANCE]\n"
+    },
+    {
+      "source": "stream-neg-merge-mixed.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "oreslang: Oreslang source unit 'fixtures/std-async-composition-v1/stream-neg-merge-mixed.atto': [module: __root__] Stream.merge expects a nonempty List<Stream<T>> with one element type; got ListType[element=Union[options=[Named[name=Stream, arguments=[INT]], Named[name=Stream, arguments=[STRING]]]]]\n"
+    },
+    {
+      "source": "stream-neg-merge-chan.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "oreslang: Oreslang source unit 'fixtures/std-async-composition-v1/stream-neg-merge-chan.atto': [module: __root__] Stream.merge expects a nonempty List<Stream<T>> with one element type; got ListType[element=Named[name=Channel, arguments=[INT]]]\n"
+    },
+    {
+      "source": "stream-neg-merge-same.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "oreslang: Oreslang source unit 'fixtures/std-async-composition-v1/stream-neg-merge-same.atto': [module: __root__] Atto ownership error: E_MOVED: use of moved value 's'\n"
+    },
+    {
+      "source": "stream-neg-merge-lease.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "\n[engine] WARNING: The polyglot engine uses a fallback runtime that does not support runtime compilation to native code.\nExecution without runtime compilation will negatively impact the guest application performance.\nThe following cause was found: JVMCI is not enabled for this JVM. Enable JVMCI using -XX:+EnableJVMCI.\nFor more information see: https://www.graalvm.org/latest/reference-manual/embed-languages/#runtime-optimization-support.\nTo disable this warning use the '--engine.WarnInterpreterOnly=false' option or the '-Dpolyglot.engine.WarnInterpreterOnly=false' system property.\noreslang: java.util.concurrent.CompletionException: java.lang.IllegalStateException: E_STREAM_LEASE: Stream already has an active iterator; close it before calling async_iter again\n"
+    },
+    {
+      "source": "stream-neg-zip-one.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "oreslang: Oreslang source unit 'fixtures/std-async-composition-v1/stream-neg-zip-one.atto': [module: __root__] Stream.zip expects two or more Streams\n"
+    },
+    {
+      "source": "stream-neg-zip-type.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "result": "PASS",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "oreslang: Oreslang source unit 'fixtures/std-async-composition-v1/stream-neg-zip-type.atto': [module: __root__] initializer for n has type Tuple[elements=[INT, INT], kind=TUPLE] but expected INT\n"
     }
   ],
   "stderr_note": "JVM WARNING lines and local path prefixes removed."
