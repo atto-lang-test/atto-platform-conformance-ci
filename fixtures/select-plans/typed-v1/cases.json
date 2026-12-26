@@ -58,5 +58,21 @@
   {
     "name": "reject-escape",
     "reject": "expected available"
+  },
+  {
+    "name": "live-enable",
+    "value": 42
+  },
+  {
+    "name": "snapshot-clear",
+    "value": 42
+  },
+  {
+    "name": "reject-mixed-any",
+    "reject": "expected available Selection"
+  },
+  {
+    "name": "reject-disabled",
+    "reject": "empty snapshot"
   }
 ]
