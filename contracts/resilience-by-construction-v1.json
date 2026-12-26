@@ -1,0 +1,167 @@
+{
+  "status": "NOT_EXECUTED",
+  "spec": "https://github.com/atto-lang/atto-spec/pull/1100",
+  "evidence_policy": "Require exact source and compiler SHA, backend, guest profile, fault schedule, actual execution and observed assertions. Model evidence is not guest evidence.",
+  "scenarios": [
+    {
+      "id": "RES-001",
+      "requirement": "ARC-001",
+      "name": "Mass route withdrawal",
+      "fault": "Budget 3; request 4 withdrawals",
+      "assertion": "No fourth withdrawal",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-002",
+      "requirement": "ARC-002",
+      "name": "Bad global configuration",
+      "fault": "Canary health fails",
+      "assertion": "No expansion",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-003",
+      "requirement": "ARC-003",
+      "name": "DNS unavailable",
+      "fault": "Remove resolver dependency",
+      "assertion": "Bound retries; declared degraded mode",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-004",
+      "requirement": "ARC-004",
+      "name": "Control plane unreachable",
+      "fault": "Stop affected process and control plane",
+      "assertion": "Independent recovery reachable",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-005",
+      "requirement": "ARC-005",
+      "name": "Failover partition",
+      "fault": "Partition old primary; advance epoch",
+      "assertion": "Old epoch cannot write",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-006",
+      "requirement": "ARC-006",
+      "name": "Tenant configuration",
+      "fault": "Inject invalid configuration",
+      "assertion": "Reject; unrelated tenant unaffected",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-007",
+      "requirement": "ARC-007",
+      "name": "Mailbox surge",
+      "fault": "Exceed configured capacity",
+      "assertion": "Bounded queue; typed overload",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-008",
+      "requirement": "ARC-008",
+      "name": "Mass deletion",
+      "fault": "Delete recoverable resource graph",
+      "assertion": "Restore state and dependencies",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-009",
+      "requirement": "ARC-009",
+      "name": "Monitoring unavailable",
+      "fault": "Disable shared monitoring dependency",
+      "assertion": "Independent signal remains",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-010",
+      "requirement": "ARC-010",
+      "name": "Broken upgrade",
+      "fault": "New runtime cannot boot",
+      "assertion": "Verified recovery image boots",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-011",
+      "requirement": "ARC-011",
+      "name": "Restart storm",
+      "fault": "Repeated child failure",
+      "assertion": "Restart budget enforced",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-012",
+      "requirement": "ARC-012",
+      "name": "Split brain",
+      "fault": "Two actors claim same durable resource",
+      "assertion": "At most one accepted writer",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-013",
+      "requirement": "ARC-013",
+      "name": "Corrupt checkpoint",
+      "fault": "Flip checkpoint bytes",
+      "assertion": "Activation rejected",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-014",
+      "requirement": "ARC-014",
+      "name": "Partial migration",
+      "fault": "Crash between fence and activation",
+      "assertion": "No dual writer",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-015",
+      "requirement": "ARC-015",
+      "name": "Stale incremental plan",
+      "fault": "Change topology after validation",
+      "assertion": "Commit rejected",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-016",
+      "requirement": "ARC-016",
+      "name": "Tenant exhaustion",
+      "fault": "Exceed tenant resource quota",
+      "assertion": "Other tenants retain reserved capacity",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-017",
+      "requirement": "ARC-017",
+      "name": "Stale primary",
+      "fault": "Submit old epoch write",
+      "assertion": "Typed fenced; no mutation",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-018",
+      "requirement": "ARC-018",
+      "name": "Rollback failure",
+      "fault": "Inject rollback error",
+      "assertion": "Propagation stops; escalate",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-019",
+      "requirement": "ARC-019",
+      "name": "Dependency cascade",
+      "fault": "Inject cyclic retry dependency",
+      "assertion": "Bound retries or reject cycle",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "RES-020",
+      "requirement": "ARC-020",
+      "name": "Repeated recovery failure",
+      "fault": "Crash and retry same operation ID",
+      "assertion": "No duplicate durable effect",
+      "status": "NOT_EXECUTED"
+    }
+  ]
+}
