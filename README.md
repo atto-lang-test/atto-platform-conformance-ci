@@ -411,6 +411,14 @@ proof, and do not silently substitute a host-only or source-only canary.
 
 Every listed backend is currently `not_executed`; this does NOT compile Atto sources, produce guest artifacts, or establish unsafe-call support. Cases containing proposed `RawPointer<T>`, native intrinsics and grants require ABI definitions before executable compiler parity can be claimed. The normative contract is [atto-spec unsafe v1](https://github.com/atto-lang/atto-spec/blob/feat/unsafe-block-contract-v1-20261119/language/unsafe-blocks-v1.md).
 
+## Grouped class and struct methods (NOT_EXECUTED)
+
+The [impl registry](contracts/grouped-impl-v1.json) pairs 11 expected successes with 14 rejections. Run each [source](fixtures/grouped-impl-v1/) independently. Check source integrity from the repository root with `sha256sum -c fixtures/grouped-impl-v1/SHA256SUMS`.
+
+Use the mixed class compatibility profile only for the four Counter controls returning 20. Compare explicit, grouped, split and reversed declarations for identical receiver resolution and guest results. Under namespace completion a full class is closed. The distributed class and value struct controls return 42. Compare the struct pair for unchanged layout and absence of identity allocation. Both structural spellings must accept the same public method without a nominal declaration. Check nominal interface and trait admission separately.
+
+[Spec proposal](https://github.com/atto-lang/atto-spec/pull/1090) · [Rust/Wasm subset](https://github.com/atto-lang/atto-source.rs/pull/2323). Prior receiver receipts do not qualify these sources.
+
 ## Interface/trait receiver conformance target matrix
 
 [Unified `implements` receiver conformance v1](contracts/implements-receiver-conformance-v1.json) carries 29 proposed AttoLang source programs covering actor/class/struct implementation, out-of-line `mtd`, inherited/default methods and fail-closed contracts. [Host-only Node test](tests/implements-receiver-conformance-v1.test.mjs) validates the registry. **The 29 portable registry cases remain NOT_EXECUTED.** A separately scoped [executed Rust native compiler → WebAssembly guest receipt](evidence/implements-rs-native-guest-20261119.json) records 42 SHA-matched compiler-crate files, 15 isolated Rust tests, 63 real compiler tests, one compiled guest returning 42n, and three negative no-artifact compilations on [successful private runner #44453297940](https://github.com/usa-acc/atto-ci/actions/runs/44453297940). This is **not** actor/struct guest ABI verification or cross-backend parity. See [atto-spec contract](https://github.com/atto-lang/atto-spec/blob/feat/implements-receiver-contract-v1-20261118/language/implements-receiver-conformance-v1.md).
