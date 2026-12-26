@@ -561,6 +561,102 @@
       ],
       "expect": "fail",
       "text": "limit must be"
+    },
+    {
+      "source": "stream-for-await.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "expect": "stdout",
+      "text": "1 2 3 |end"
+    },
+    {
+      "source": "stream-typed.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "expect": "stdout",
+      "text": "123|done=true"
+    },
+    {
+      "source": "stream-none-is-data.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "expect": "stdout",
+      "text": "Some(1)NoneSome(3)|n=3"
+    },
+    {
+      "source": "stream-break.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "expect": "stdout",
+      "text": "12|open=true|next=Some(3)"
+    },
+    {
+      "source": "stream-concurrent.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "expect": "stdout_contains",
+      "text": "E_CONCURRENT_PULL"
+    },
+    {
+      "source": "stream-close-pending.atto",
+      "plan_ids": [
+        "A18"
+      ],
+      "expect": "stdout",
+      "text": "[Err(#cancelled)]5"
+    },
+    {
+      "source": "stream-cancel.atto",
+      "plan_ids": [
+        "A18"
+      ],
+      "expect": "stdout",
+      "text": "1d#cancelled9"
+    },
+    {
+      "source": "stream-pipeline.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "expect": "stdout",
+      "text": "2 4 6 8 |count=4"
+    },
+    {
+      "source": "stream-lease.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "expect": "fail",
+      "text": "E_STREAM_LEASE"
+    },
+    {
+      "source": "stream-not-channel.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "expect": "fail",
+      "text": "Stream.from_ch expects a Channel"
+    },
+    {
+      "source": "stream-stream-direct.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "expect": "fail",
+      "text": "use stream.async_iter()"
+    },
+    {
+      "source": "stream-task-capture.atto",
+      "plan_ids": [
+        "A14"
+      ],
+      "expect": "fail",
+      "text": "E_TASK_CAPTURE"
     }
   ],
   "backends": {
