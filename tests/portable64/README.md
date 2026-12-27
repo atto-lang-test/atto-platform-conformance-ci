@@ -19,3 +19,9 @@ GCC executes natively. Unicorn runs Thumb, AArch64, IA-32, RV32 and RV64.
 Node executes wasm32. AVR and MSP430 compile only the arithmetic kernel as
 relocatable objects. No test certifies Atto guest compilation, a particular
 board, interrupt behavior, transport or timing.
+
+Set ATTO_JS_ROOT to the root of a trusted atto-source.js checkout to compile
+five dynamic Atto functions and execute the signed oracle rows in both normal
+and JIT-disabled Node. The adapter checks exact BigInt values and the JS
+backend's two distinct RangeError prefixes. This measures the scalar compiler
+subset and its JS error mapping. Typed catch/trap behavior remains untested.

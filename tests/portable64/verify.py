@@ -148,6 +148,10 @@ def run(tmp):
     print("4 SMT models proven,", len(rows), "cases per target")
     (tmp / "vectors.h").write_text("static const word cases[][8]={\n" + "".join(
         "{" + ",".join(map(str, row)) + "},\n" for row in rows) + "};\n")
+    if js_root := os.environ.get("ATTO_JS_ROOT"):
+        for args in ([], ["--jitless"]):
+            subprocess.run(["node", *args, SOURCE.with_name("guest.mjs"), js_root],
+                           input=json.dumps(rows), text=True, check=True)
     if include := os.environ.get("ATTO_FORGE_INCLUDE"):
         subprocess.check_call(["g++", "-std=c++20", "-O2", "-fsanitize=undefined",
                                "-fno-sanitize-recover=all", "-I", include, "-I", tmp,
