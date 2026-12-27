@@ -8,7 +8,7 @@
 | --- | --- |
 | `rule` | Rule in the spec proposal. `S2` and `S7` mean sections 2 and 7 |
 | `result`, `stdout` | What `main` returns and prints |
-| `reject` | The required diagnostic code. `null` means the spec only asks for the ordinary error, so any code counts except `E_UNSUPPORTED` |
+| `reject` | The required diagnostic code. `null` means the spec only asks for the ordinary error, so any code counts except `E_UNSUPPORTED`. A valid program rejected with `E_UNSUPPORTED` is also reported as not executed |
 | `control` | The valid case that must pass before this rejection counts |
 | `files` | Path to source lines. `main.atto` is the entry file |
 
@@ -18,6 +18,7 @@ A backend without the feature rejects every program, so it would otherwise appea
 
 ```sh
 node run.mjs rust-wasm.mjs /path/to/attoc /path/to/atto_compiler.wasm
+node run.mjs llvm.mjs /path/to/oreslang-llvmc /path/to/clang /path/to/NativeStringRegion.c
 ```
 
 The runner exits 0 when every case passes, 1 when a case fails and 2 when a case was not executed. To add a backend, write an adapter like `rust-wasm.mjs`; `run.mjs` documents the interface.
@@ -29,6 +30,7 @@ The runner exits 0 when every case passes, 1 when a case fails and 2 when a case
 | Backend | Status |
 | --- | --- |
 | Rust/Wasm | 58 of 58 pass locally on [atto-source.rs#2321](https://github.com/atto-lang/atto-source.rs/pull/2321), commit `dc3096b9b`, which is an unmerged draft |
+| LLVM | Same-file cases: 25 of 27 pass locally on [atto-source.llvm#2512](https://github.com/atto-lang/atto-source.llvm/pull/2512), commit `2fbf07696`, which is an unmerged draft. `void-statement` fails because that compiler needs `return;` at the end of every `void` body. `namespaced-file` is unsupported there. Imports are not implemented |
 | All others | NOT_EXECUTED |
 
 ## Not covered

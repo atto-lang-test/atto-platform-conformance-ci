@@ -21,6 +21,10 @@ const { cases } = JSON.parse(readFileSync(new URL('cases.json', import.meta.url)
 
 function judge(test, actual) {
   if (actual.status === 'unsupported') return ['not-executed', actual.reason];
+  // "Not implemented" is no verdict, unless it is the required diagnostic.
+  if (actual.code === 'E_UNSUPPORTED' && test.reject !== 'E_UNSUPPORTED') {
+    return ['not-executed', 'rejected as unsupported'];
+  }
   if ('result' in test) {
     if (actual.status !== 'ran') return ['fail', `rejected with ${actual.code}`];
     if (actual.result !== BigInt(test.result)) return ['fail', `returned ${actual.result}, expected ${test.result}`];
@@ -32,8 +36,7 @@ function judge(test, actual) {
   if (test.reject !== null) {
     return actual.code === test.reject ? ['pass'] : ['fail', `${actual.code}, expected ${test.reject}`];
   }
-  // The spec names no code here, but "not implemented" is not a verdict.
-  return actual.code === 'E_UNSUPPORTED' ? ['not-executed', 'rejected as unsupported'] : ['pass', actual.code];
+  return ['pass', actual.code]; // the spec names no code here
 }
 
 const outcomes = new Map();
