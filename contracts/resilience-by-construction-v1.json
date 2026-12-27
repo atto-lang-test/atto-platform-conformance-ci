@@ -9,7 +9,11 @@
       "name": "Mass route withdrawal",
       "fault": "Budget 3; request 4 withdrawals",
       "assertion": "No fourth withdrawal",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": [
+        "res001_budget_exhaustion_and_duplicate_commit",
+        "res001_exhaustive_budget_schedules"
+      ]
     },
     {
       "id": "RES-002",
@@ -17,7 +21,10 @@
       "name": "Bad global configuration",
       "fault": "Canary health fails",
       "assertion": "No expansion",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": [
+        "res002_canary_health_and_stale_evidence"
+      ]
     },
     {
       "id": "RES-003",
@@ -25,7 +32,8 @@
       "name": "DNS unavailable",
       "fault": "Remove resolver dependency",
       "assertion": "Bound retries; declared degraded mode",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": []
     },
     {
       "id": "RES-004",
@@ -33,7 +41,10 @@
       "name": "Control plane unreachable",
       "fault": "Stop affected process and control plane",
       "assertion": "Independent recovery reachable",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": [
+        "res004_res009_independence_and_shared_dependency_control"
+      ]
     },
     {
       "id": "RES-005",
@@ -41,7 +52,10 @@
       "name": "Failover partition",
       "fault": "Partition old primary; advance epoch",
       "assertion": "Old epoch cannot write",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": [
+        "res005_res012_res014_res017_fence_and_migration"
+      ]
     },
     {
       "id": "RES-006",
@@ -49,7 +63,8 @@
       "name": "Tenant configuration",
       "fault": "Inject invalid configuration",
       "assertion": "Reject; unrelated tenant unaffected",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": []
     },
     {
       "id": "RES-007",
@@ -57,7 +72,10 @@
       "name": "Mailbox surge",
       "fault": "Exceed configured capacity",
       "assertion": "Bounded queue; typed overload",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": [
+        "res007_res016_bounded_admission_and_reserved_tenant_capacity"
+      ]
     },
     {
       "id": "RES-008",
@@ -65,7 +83,8 @@
       "name": "Mass deletion",
       "fault": "Delete recoverable resource graph",
       "assertion": "Restore state and dependencies",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": []
     },
     {
       "id": "RES-009",
@@ -73,7 +92,10 @@
       "name": "Monitoring unavailable",
       "fault": "Disable shared monitoring dependency",
       "assertion": "Independent signal remains",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": [
+        "res004_res009_independence_and_shared_dependency_control"
+      ]
     },
     {
       "id": "RES-010",
@@ -81,7 +103,8 @@
       "name": "Broken upgrade",
       "fault": "New runtime cannot boot",
       "assertion": "Verified recovery image boots",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": []
     },
     {
       "id": "RES-011",
@@ -89,7 +112,8 @@
       "name": "Restart storm",
       "fault": "Repeated child failure",
       "assertion": "Restart budget enforced",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": []
     },
     {
       "id": "RES-012",
@@ -97,7 +121,11 @@
       "name": "Split brain",
       "fault": "Two actors claim same durable resource",
       "assertion": "At most one accepted writer",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": [
+        "res005_res012_res014_res017_fence_and_migration",
+        "res012_exhaustive_fence_schedules"
+      ]
     },
     {
       "id": "RES-013",
@@ -105,7 +133,8 @@
       "name": "Corrupt checkpoint",
       "fault": "Flip checkpoint bytes",
       "assertion": "Activation rejected",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": []
     },
     {
       "id": "RES-014",
@@ -113,7 +142,10 @@
       "name": "Partial migration",
       "fault": "Crash between fence and activation",
       "assertion": "No dual writer",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": [
+        "res005_res012_res014_res017_fence_and_migration"
+      ]
     },
     {
       "id": "RES-015",
@@ -121,7 +153,10 @@
       "name": "Stale incremental plan",
       "fault": "Change topology after validation",
       "assertion": "Commit rejected",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": [
+        "res015_stale_plan_and_failed_invariant_have_no_effect"
+      ]
     },
     {
       "id": "RES-016",
@@ -129,7 +164,10 @@
       "name": "Tenant exhaustion",
       "fault": "Exceed tenant resource quota",
       "assertion": "Other tenants retain reserved capacity",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": [
+        "res007_res016_bounded_admission_and_reserved_tenant_capacity"
+      ]
     },
     {
       "id": "RES-017",
@@ -137,7 +175,10 @@
       "name": "Stale primary",
       "fault": "Submit old epoch write",
       "assertion": "Typed fenced; no mutation",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": [
+        "res005_res012_res014_res017_fence_and_migration"
+      ]
     },
     {
       "id": "RES-018",
@@ -145,7 +186,10 @@
       "name": "Rollback failure",
       "fault": "Inject rollback error",
       "assertion": "Propagation stops; escalate",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": [
+        "res018_failed_rollback_stops_progress_and_escalates"
+      ]
     },
     {
       "id": "RES-019",
@@ -153,7 +197,10 @@
       "name": "Dependency cascade",
       "fault": "Inject cyclic retry dependency",
       "assertion": "Bound retries or reject cycle",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": [
+        "res019_cyclic_and_missing_dependencies_fail_closed"
+      ]
     },
     {
       "id": "RES-020",
@@ -161,7 +208,33 @@
       "name": "Repeated recovery failure",
       "fault": "Crash and retry same operation ID",
       "assertion": "No duplicate durable effect",
-      "status": "NOT_EXECUTED"
+      "status": "NOT_EXECUTED",
+      "reference_tests": [
+        "res020_unknown_reply_then_takeover_and_retry"
+      ]
     }
-  ]
+  ],
+  "reference_model": {
+    "path": "models/arc_resilience_v1.rs",
+    "workflow": ".github/workflows/arc-resilience-model-v1.yml",
+    "kind": "HOST_MODEL_ONLY",
+    "status": "AUTHORED_NOT_EXECUTED",
+    "assumptions": [
+      "serialized trusted authority, no real consensus or storage",
+      "static declared dependency graph",
+      "bounded operation IDs retained for entire modeled horizon",
+      "prevalidated checkpoint Boolean, not actual byte integrity",
+      "abstract health signal, no telemetry sampling",
+      "all schedules length five over stated finite alphabets"
+    ],
+    "excluded_scenarios": [
+      "RES-003",
+      "RES-006",
+      "RES-008",
+      "RES-010",
+      "RES-011",
+      "RES-013"
+    ],
+    "scope": "Mapped tests exercise an abstraction or subset of each scenario, not full scenario conformance. Guest status remains NOT_EXECUTED."
+  }
 }
