@@ -57,7 +57,7 @@
         "notes": "A rename (no derivable migrate; renames never inferred, #684) is refused at runtime staging before adoption. The compile-time HU02 obligation is still NOT_EXECUTED.",
         "source_merge": "4a202e0bd5 (llvm #2492 merged; the gate ran on the PR head source_sha)"
       },
-      "source_merge": "NOT_MERGED: llvm #2508 is open; the gate ran on the PR head source_sha"
+      "source_merge": "24a951da9d (llvm #2508 merged; the gate ran on the PR head source_sha)"
     },
     {
       "id": "HU03",
@@ -88,7 +88,7 @@
         "notes": "The v7 case: a new field with neither a carried source nor a constant initializer is refused at runtime staging before adoption. The compile-time HU03 obligation is still NOT_EXECUTED.",
         "source_merge": "4a202e0bd5 (llvm #2492 merged; the gate ran on the PR head source_sha)"
       },
-      "source_merge": "NOT_MERGED: llvm #2508 is open; the gate ran on the PR head source_sha"
+      "source_merge": "24a951da9d (llvm #2508 merged; the gate ran on the PR head source_sha)"
     },
     {
       "id": "HU04",
