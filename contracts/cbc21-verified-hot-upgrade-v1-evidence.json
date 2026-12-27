@@ -57,7 +57,8 @@
         "notes": "A rename (no derivable migrate; renames never inferred, #684) is refused at runtime staging before adoption. The compile-time HU02 obligation is still NOT_EXECUTED.",
         "source_merge": "4a202e0bd5 (llvm #2492 merged; the gate ran on the PR head source_sha)"
       },
-      "source_merge": "24a951da9d (llvm #2508 merged; the gate ran on the PR head source_sha)"
+      "source_merge": "24a951da9d (llvm #2508 merged; the gate ran on the PR head source_sha)",
+      "diagnostic": "E_UPGRADE_MIGRATE_MISSING"
     },
     {
       "id": "HU03",
@@ -88,7 +89,8 @@
         "notes": "The v7 case: a new field with neither a carried source nor a constant initializer is refused at runtime staging before adoption. The compile-time HU03 obligation is still NOT_EXECUTED.",
         "source_merge": "4a202e0bd5 (llvm #2492 merged; the gate ran on the PR head source_sha)"
       },
-      "source_merge": "24a951da9d (llvm #2508 merged; the gate ran on the PR head source_sha)"
+      "source_merge": "24a951da9d (llvm #2508 merged; the gate ran on the PR head source_sha)",
+      "diagnostic": "E_UPGRADE_FIELD_UNSOURCED"
     },
     {
       "id": "HU04",
@@ -254,37 +256,73 @@
     {
       "id": "HU02",
       "profile": "java-jvm",
-      "status": "RUNTIME_ENFORCED",
-      "run_url": "https://github.com/cprev/atto-ci/actions/runs/51841883409",
-      "runner": "focused job on a private mirror; atto-lang Actions billing-blocked",
-      "executed_material_steps": 3,
+      "status": "TESTED",
+      "run_url": "https://github.com/gha-indie-worker-test/atto-ci-public/actions/runs/52039124135",
+      "runner": "ubuntu-24.04 (public mirror; atto-lang Actions billing-blocked)",
+      "executed_material_steps": 4,
       "source_repo": "atto-lang/atto-source.java",
-      "source_pr": "https://github.com/atto-lang/atto-source.java/pull/3934",
-      "source_sha": "bb3d90d63f413f5ffeb954d6b5ad1950455b54d1",
-      "source_merge": "312792575d (java #3934 merged; the gate ran on the PR head source_sha)",
-      "marker_source": "artifact atto-ci-focused-result, surefire report of SourceActorHotUpgradeGuestTest (7 run, 0 failed, 0 skipped)",
+      "source_pr": "https://github.com/atto-lang/atto-source.java/pull/3953",
+      "source_sha": "0af0b93674e869fd9985d4d9879a6c7ff8ca833b",
+      "source_merge": "e627d6da33 (java #3953 merged; the gate ran on the PR head source_sha)",
+      "admission": "COMPILE_TIME",
+      "diagnostic": "E_UPGRADE_MIGRATE_MISSING",
       "markers": [
-        "schemaChangesBeyondADerivedMigrationAreRefusedBeforeTheFreeze"
+        "theCheckCommandRefusesAndLeavesNoManifest",
+        "refusalsNameTheField",
+        "theVerdictEqualsTheLiveUpgradeCheckOnEveryPair"
       ],
-      "notes": "Removed and retyped fields are refused when the upgrade is requested, and v1 keeps serving. The compile-time HU02 obligation is NOT_EXECUTED on Java."
+      "notes": "--check --upgrade-from refuses a renamed, removed or retyped field by name and exits 1. Its verdict equals the live upgrade check on 1,764 pairs of compiled actor versions. The check is opt-in and trusts that the manifest describes the running code; the runtime refusal is kept as separate evidence.",
+      "runtime_evidence": {
+        "status": "RUNTIME_ENFORCED",
+        "run_url": "https://github.com/cprev/atto-ci/actions/runs/51841883409",
+        "runner": "focused job on a private mirror; atto-lang Actions billing-blocked",
+        "executed_material_steps": 3,
+        "source_repo": "atto-lang/atto-source.java",
+        "source_pr": "https://github.com/atto-lang/atto-source.java/pull/3934",
+        "source_sha": "bb3d90d63f413f5ffeb954d6b5ad1950455b54d1",
+        "source_merge": "312792575d (java #3934 merged; the gate ran on the PR head source_sha)",
+        "marker_source": "artifact atto-ci-focused-result, surefire report of SourceActorHotUpgradeGuestTest (7 run, 0 failed, 0 skipped)",
+        "markers": [
+          "schemaChangesBeyondADerivedMigrationAreRefusedBeforeTheFreeze"
+        ],
+        "notes": "Removed and retyped fields are refused when the upgrade is requested, and v1 keeps serving."
+      }
     },
     {
       "id": "HU03",
       "profile": "java-jvm",
-      "status": "RUNTIME_ENFORCED",
-      "run_url": "https://github.com/cprev/atto-ci/actions/runs/51841883409",
-      "runner": "focused job on a private mirror; atto-lang Actions billing-blocked",
-      "executed_material_steps": 3,
+      "status": "TESTED",
+      "run_url": "https://github.com/gha-indie-worker-test/atto-ci-public/actions/runs/52039124135",
+      "runner": "ubuntu-24.04 (public mirror; atto-lang Actions billing-blocked)",
+      "executed_material_steps": 4,
       "source_repo": "atto-lang/atto-source.java",
-      "source_pr": "https://github.com/atto-lang/atto-source.java/pull/3934",
-      "source_sha": "bb3d90d63f413f5ffeb954d6b5ad1950455b54d1",
-      "source_merge": "312792575d (java #3934 merged; the gate ran on the PR head source_sha)",
-      "marker_source": "artifact atto-ci-focused-result, surefire report of SourceActorHotUpgradeGuestTest (7 run, 0 failed, 0 skipped)",
+      "source_pr": "https://github.com/atto-lang/atto-source.java/pull/3953",
+      "source_sha": "0af0b93674e869fd9985d4d9879a6c7ff8ca833b",
+      "source_merge": "e627d6da33 (java #3953 merged; the gate ran on the PR head source_sha)",
+      "admission": "COMPILE_TIME",
+      "diagnostic": "E_UPGRADE_FIELD_UNSOURCED",
       "markers": [
-        "schemaChangesBeyondADerivedMigrationAreRefusedBeforeTheFreeze",
-        "aSchemaChangeWithoutAMigratorIsRefusedAndV1KeepsServing"
+        "theCheckCommandRefusesAndLeavesNoManifest",
+        "refusalsNameTheField",
+        "theVerdictEqualsTheLiveUpgradeCheckOnEveryPair"
       ],
-      "notes": "A new field with no initializer, or a non-constant one, is refused when the upgrade is requested, and v1 keeps serving. The compile-time HU03 obligation is NOT_EXECUTED on Java."
+      "notes": "--check --upgrade-from refuses a new field without a literal initializer by name and exits 1. Its verdict equals the live upgrade check on 1,764 pairs of compiled actor versions. The check is opt-in and trusts that the manifest describes the running code; the runtime refusal is kept as separate evidence.",
+      "runtime_evidence": {
+        "status": "RUNTIME_ENFORCED",
+        "run_url": "https://github.com/cprev/atto-ci/actions/runs/51841883409",
+        "runner": "focused job on a private mirror; atto-lang Actions billing-blocked",
+        "executed_material_steps": 3,
+        "source_repo": "atto-lang/atto-source.java",
+        "source_pr": "https://github.com/atto-lang/atto-source.java/pull/3934",
+        "source_sha": "bb3d90d63f413f5ffeb954d6b5ad1950455b54d1",
+        "source_merge": "312792575d (java #3934 merged; the gate ran on the PR head source_sha)",
+        "marker_source": "artifact atto-ci-focused-result, surefire report of SourceActorHotUpgradeGuestTest (7 run, 0 failed, 0 skipped)",
+        "markers": [
+          "schemaChangesBeyondADerivedMigrationAreRefusedBeforeTheFreeze",
+          "aSchemaChangeWithoutAMigratorIsRefusedAndV1KeepsServing"
+        ],
+        "notes": "A new field with no initializer, or a non-constant one, is refused when the upgrade is requested, and v1 keeps serving."
+      }
     },
     {
       "id": "HU01",

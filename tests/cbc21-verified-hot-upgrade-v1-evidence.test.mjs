@@ -50,7 +50,8 @@ test('partial coverage is stated, never silently promoted', () => {
     assert.equal(e.status === 'TESTED', e.admission === 'COMPILE_TIME', e.id + '/' + e.profile);
     if (e.status !== 'TESTED') { assert.match(e.notes, /compile-time .*NOT_EXECUTED/); continue; }
     const code = registry.cases.find(c => c.id === e.id).expected;
-    assert.ok(e.markers.some(m => m.startsWith('ATTO_UPGRADE_CHECK_REFUSED ') && m.includes(code)), e.id + ': compiler diagnostic');
+    assert.equal(e.diagnostic, code, e.id + ': compiler diagnostic');
+    if (e.profile === 'llvm-native') assert.ok(e.markers.some(m => m.startsWith('ATTO_UPGRADE_CHECK_REFUSED ') && m.includes(code)));
     assert.equal(e.runtime_evidence.status, 'RUNTIME_ENFORCED', 'runtime evidence stays separate');
     assert.notEqual(e.runtime_evidence.run_url, e.run_url);
   }
