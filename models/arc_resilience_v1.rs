@@ -300,3 +300,138 @@ fn overflow_is_fail_closed() {
     assert_eq!(s.write(true, 0, u32::MAX, 1, 1, false), Err(Failure::InvariantViolation));
     assert_eq!(s, before);
 }
+
+// Additional narrow controls; none constitutes a deployed recovery service.
+#[derive(Debug, PartialEq, Eq)]
+struct Retry { remaining: u8, attempts: u8 }
+impl Retry {
+    fn attempt(&mut self, dependency_available: bool) -> Result<()> {
+        if self.remaining == 0 { return Err(Failure::Overloaded); }
+        self.remaining -= 1;
+        self.attempts += 1;
+        if dependency_available { Ok(()) } else { Err(Failure::Partitioned) }
+    }
+}
+#[test]
+fn res003_dns_loss_shared_retry_budget() {
+    let mut retry = Retry { remaining: 3, attempts: 0 };
+    for _ in 0..3 { assert_eq!(retry.attempt(false), Err(Failure::Partitioned)); }
+    assert_eq!(retry.attempt(true), Err(Failure::Overloaded));
+    assert_eq!(retry.attempts, 3);
+    // Degraded mode uses an explicitly prevalidated independent route only.
+    let graph = Dependencies { edges: BTreeMap::from([(0, vec![1]), (1, vec![]), (2, vec![])]), failed: BTreeSet::from([1]) };
+    assert!(!graph.available(0)); assert!(graph.available(2));
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct Config { versions: [u32; 2], value: [u8; 2] }
+impl Config {
+    fn apply(&mut self, principal: usize, tenant: usize, expected: u32, value: u8) -> Result<()> {
+        if tenant >= self.versions.len() || principal != tenant { return Err(Failure::Fenced); }
+        if self.versions[tenant] != expected { return Err(Failure::Stale); }
+        if value > 10 { return Err(Failure::InvariantViolation); }
+        let next = expected.checked_add(1).ok_or(Failure::InvariantViolation)?;
+        self.versions[tenant] = next;
+        self.value[tenant] = value;
+        Ok(())
+    }
+}
+#[test]
+fn res006_invalid_or_cross_tenant_config_no_mutation() {
+    let mut c = Config { versions: [0,0], value: [1,2] };
+    assert_eq!(c.apply(0,0,0,255), Err(Failure::InvariantViolation));
+    assert_eq!(c.apply(0,1,0,5), Err(Failure::Fenced));
+    assert_eq!(c.value,[1,2]); assert_eq!(c.versions,[0,0]);
+    assert_eq!(c.apply(0,0,0,3),Ok(()));
+    assert_eq!(c.apply(0,0,0,4),Err(Failure::Stale));
+    assert_eq!(c.value,[3,2]); assert_eq!(c.versions,[1,0]);
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Resource { payload: u32, dependencies: Vec<u8> }
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Deleted { graph: BTreeMap<u8, Resource>, until: u32 }
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Inventory { live: BTreeMap<u8, Resource>, tombstone: Option<Deleted> }
+impl Inventory {
+    fn delete_all(&mut self, authorized: bool, now: u32, retention: u32) -> Result<()> {
+        if !authorized || self.tombstone.is_some() { return Err(Failure::Fenced); }
+        if retention == 0 { return Err(Failure::InvariantViolation); }
+        let until = now.checked_add(retention).ok_or(Failure::InvariantViolation)?;
+        self.tombstone = Some(Deleted { graph: std::mem::take(&mut self.live), until });
+        Ok(())
+    }
+    fn restore(&mut self, authorized: bool, now: u32) -> Result<()> {
+        if !authorized { return Err(Failure::Fenced); }
+        let snapshot = self.tombstone.as_ref().ok_or(Failure::Stale)?;
+        if now >= snapshot.until || !self.live.is_empty() { return Err(Failure::Stale); }
+        let graph = Dependencies {
+            edges: snapshot.graph.iter().map(|(&id, r)| (id, r.dependencies.clone())).collect(),
+            failed: BTreeSet::new(),
+        };
+        if !snapshot.graph.keys().all(|&id| graph.available(id)) { return Err(Failure::InvariantViolation); }
+        self.live = self.tombstone.take().ok_or(Failure::Stale)?.graph;
+        Ok(())
+    }
+}
+#[test]
+fn res008_deletion_restore_graph_and_retention() {
+    let original = BTreeMap::from([(1,Resource{payload:9,dependencies:vec![]}), (2,Resource{payload:7,dependencies:vec![1]})]);
+    let mut i = Inventory { live:original.clone(), tombstone:None };
+    assert_eq!(i.delete_all(false,1,5), Err(Failure::Fenced));
+    assert_eq!(i.live, original);
+    assert_eq!(i.delete_all(true,1,5),Ok(())); assert!(i.live.is_empty());
+    assert_eq!(i.restore(false,2),Err(Failure::Fenced));
+    let mut expired = i.clone();
+    assert_eq!(expired.restore(true,6),Err(Failure::Stale));
+    assert!(expired.live.is_empty());
+    assert_eq!(i.restore(true,5),Ok(())); assert_eq!(i.live,original);
+    assert_eq!(i.restore(true,5),Err(Failure::Stale));
+}
+
+#[test]
+fn res010_independent_verified_boot_selection() {
+    // Abstract boot acceptance and availability; not an image signature verifier.
+    fn boot(primary: bool, recovery_verified: bool, independent_available: bool) -> Result<u8> {
+        if primary { Ok(0) } else if recovery_verified && independent_available { Ok(1) } else { Err(Failure::InvariantViolation) }
+    }
+    assert_eq!(boot(false,true,true),Ok(1));
+    assert_eq!(boot(false,false,true),Err(Failure::InvariantViolation));
+    assert_eq!(boot(false,true,false),Err(Failure::InvariantViolation));
+    assert_eq!(boot(true,false,false),Ok(0));
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct RestartBudget { root: u8, local: [u8;2] }
+impl RestartBudget {
+    fn restart(&mut self, child: usize) -> Result<()> {
+        if child >= self.local.len() { return Err(Failure::Fenced); }
+        if self.root == 0 || self.local[child] == 0 { return Err(Failure::Overloaded); }
+        self.root -= 1; self.local[child] -= 1;
+        Ok(())
+    }
+}
+#[test]
+fn res011_hierarchical_restart_budget_atomic_admission() {
+    let mut b = RestartBudget { root:3,local:[2,2] };
+    assert_eq!(b.restart(0),Ok(())); assert_eq!(b.restart(0),Ok(()));
+    let before=b.clone(); assert_eq!(b.restart(0),Err(Failure::Overloaded)); assert_eq!(b,before);
+    assert_eq!(b.restart(1),Ok(())); assert_eq!(b.restart(1),Err(Failure::Overloaded));
+    assert_eq!(b.root,0); assert_eq!(b.local,[0,1]);
+}
+
+#[test]
+fn res013_corrupt_checkpoint_bytes_fail_activation() {
+    // Exact trusted byte anchor for this tiny fixture only; production uses
+    // authenticated identity/schema/epoch and a collision-resistant digest.
+    let expected = [1u8,2,3,4];
+    let mut s=Sink::new();
+    assert_eq!(s.fence(true,1),Ok(2));
+    for position in 0..expected.len() {
+        let mut corrupted=expected; corrupted[position] ^= 1;
+        assert_eq!(s.activate(true,2,1,corrupted==expected),Err(Failure::InvariantViolation));
+        assert_eq!(s.owner,None);
+    }
+    assert_eq!(s.activate(true,2,1,expected==[1,2,3,4]),Ok(()));
+    assert_eq!(s.owner,Some(1));
+}
