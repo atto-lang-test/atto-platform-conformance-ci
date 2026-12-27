@@ -33,7 +33,9 @@
       "fault": "Remove resolver dependency",
       "assertion": "Bound retries; declared degraded mode",
       "status": "NOT_EXECUTED",
-      "reference_tests": []
+      "reference_tests": [
+        "res003_dns_loss_shared_retry_budget"
+      ]
     },
     {
       "id": "RES-004",
@@ -64,7 +66,9 @@
       "fault": "Inject invalid configuration",
       "assertion": "Reject; unrelated tenant unaffected",
       "status": "NOT_EXECUTED",
-      "reference_tests": []
+      "reference_tests": [
+        "res006_invalid_or_cross_tenant_config_no_mutation"
+      ]
     },
     {
       "id": "RES-007",
@@ -84,7 +88,9 @@
       "fault": "Delete recoverable resource graph",
       "assertion": "Restore state and dependencies",
       "status": "NOT_EXECUTED",
-      "reference_tests": []
+      "reference_tests": [
+        "res008_deletion_restore_graph_and_retention"
+      ]
     },
     {
       "id": "RES-009",
@@ -104,7 +110,9 @@
       "fault": "New runtime cannot boot",
       "assertion": "Verified recovery image boots",
       "status": "NOT_EXECUTED",
-      "reference_tests": []
+      "reference_tests": [
+        "res010_independent_verified_boot_selection"
+      ]
     },
     {
       "id": "RES-011",
@@ -113,7 +121,9 @@
       "fault": "Repeated child failure",
       "assertion": "Restart budget enforced",
       "status": "NOT_EXECUTED",
-      "reference_tests": []
+      "reference_tests": [
+        "res011_hierarchical_restart_budget_atomic_admission"
+      ]
     },
     {
       "id": "RES-012",
@@ -134,7 +144,9 @@
       "fault": "Flip checkpoint bytes",
       "assertion": "Activation rejected",
       "status": "NOT_EXECUTED",
-      "reference_tests": []
+      "reference_tests": [
+        "res013_corrupt_checkpoint_bytes_fail_activation"
+      ]
     },
     {
       "id": "RES-014",
@@ -225,16 +237,15 @@
       "bounded operation IDs retained for entire modeled horizon",
       "prevalidated checkpoint Boolean, not actual byte integrity",
       "abstract health signal, no telemetry sampling",
-      "all schedules length five over stated finite alphabets"
+      "all schedules length five over stated finite alphabets",
+      "trusted exact checkpoint byte anchor for tiny fixture only",
+      "bounded in-memory snapshot model, no crash durability",
+      "restart budget fixed window without time progression",
+      "abstract verified boot selection with no image signature or actual boot"
     ],
-    "excluded_scenarios": [
-      "RES-003",
-      "RES-006",
-      "RES-008",
-      "RES-010",
-      "RES-011",
-      "RES-013"
-    ],
-    "scope": "Mapped tests exercise an abstraction or subset of each scenario, not full scenario conformance. Guest status remains NOT_EXECUTED."
+    "excluded_scenarios": [],
+    "scope": "Mapped tests exercise an abstraction or subset of each scenario, not full scenario conformance. Guest status remains NOT_EXECUTED.",
+    "expected_rust_tests": 18,
+    "expected_enumerated_schedules": 24583
   }
 }
