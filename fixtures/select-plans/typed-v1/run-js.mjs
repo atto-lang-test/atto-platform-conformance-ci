@@ -6,8 +6,8 @@ import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('.',import.meta.url));
 const cases=JSON.parse(readFileSync(join(root,'cases.json'),'utf8'));
-assert.equal(new Set(cases.map(c=>c.name)).size,19);
-assert.equal(cases.length,19);
+assert.equal(new Set(cases.map(c=>c.name)).size,22);
+assert.equal(cases.length,22);
 const temp=mkdtempSync(resolve('.typed-select-'));
 let run=0, rejected=0;
 try {
@@ -34,7 +34,7 @@ try {
       run++;
     }
   }
-  assert.equal(run,8);
-  assert.equal(rejected,11);
-  console.log('TYPED_SELECT_JS_PASS guests=8 rejected=11');
+  assert.equal(run,9);
+  assert.equal(rejected,13);
+  console.log('TYPED_SELECT_JS_PASS guests=9 rejected=13');
 } finally {rmSync(temp,{recursive:true,force:true});}

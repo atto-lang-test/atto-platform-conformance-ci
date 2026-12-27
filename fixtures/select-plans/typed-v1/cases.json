@@ -69,10 +69,22 @@
   },
   {
     "name": "reject-mixed-any",
-    "reject": "expected available Selection"
+    "reject": "guard with selected()"
   },
   {
     "name": "reject-disabled",
     "reject": "empty snapshot"
+  },
+  {
+    "name": "batch-membership",
+    "value": 42
+  },
+  {
+    "name": "reject-member-escape",
+    "reject": "guard with selected()"
+  },
+  {
+    "name": "reject-cross-plan-edit",
+    "reject": "edit must target its own plan"
   }
 ]
