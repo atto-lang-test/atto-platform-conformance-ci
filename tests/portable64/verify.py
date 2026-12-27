@@ -2,6 +2,7 @@
 import ctypes
 import itertools
 import json
+import os
 import platform
 from pathlib import Path
 import random
@@ -12,6 +13,7 @@ import tempfile
 from elftools.elf.elffile import ELFFile
 import unicorn as u
 from unicorn import arm_const as arm, arm64_const as aa, x86_const as x86
+from unicorn import riscv_const as rv
 import z3 as z
 
 SOURCE = Path(__file__).with_name("checked.c").resolve()
@@ -47,20 +49,35 @@ def vectors():
     rng = random.Random(1234)
     edges = sorted({(v + dx) % 2**64 for v in (0, 2**31, 2**32, 2**63, 2**64-2**32)
                     for dx in (-1, 0, 1)})
-    for mode in range(4):
-        prove(mode)
-        lower = -2**63 if mode & 2 else 0
+    for mode in range(10):
+        if mode < 4:
+            prove(mode)
+        lower = -2**63 if mode & (2 if mode < 4 else 1) else 0
         pairs = ((rng.getrandbits(64), rng.getrandbits(64)) for _ in range(2048))
-        for a, b in itertools.chain(itertools.product(edges, repeat=2), pairs):
+        # Uniform full-width products almost always overflow. Exercise successful
+        # products as well as divisors small enough to give large quotients.
+        small = ((rng.getrandbits(32), rng.getrandbits(31)) for _ in range(512))
+        for a, b in itertools.chain(itertools.product(edges, repeat=2), pairs, small):
             x, y = [(n - lower) % 2**64 + lower for n in (a, b)]
-            result = x - y if mode & 1 else x + y
-            error = int(not lower <= result < lower + 2**64)
+            if mode < 4:
+                result = x - y if mode & 1 else x + y
+            elif mode < 6:
+                result = x * y
+            elif y:
+                quotient = abs(x) // abs(y) * (-1 if (x < 0) != (y < 0) else 1)
+                result = quotient if mode < 8 else x - quotient * y
+            else:
+                result = 0
+            error = 2 if mode >= 6 and not y else int(not lower <= result < lower + 2**64)
             out = (123, 456) if error else (result & MASK, result >> 32 & MASK)
             yield (a & MASK, a >> 32, b & MASK, b >> 32, mode, error, *out)
 
 
 def emulate(binary, target):
     arch, mode, sp, lr, ret, pc = {
+        **{f"riscv{bits}": (u.UC_ARCH_RISCV, flag, rv.UC_RISCV_REG_SP, rv.UC_RISCV_REG_RA,
+                            rv.UC_RISCV_REG_A0, rv.UC_RISCV_REG_PC)
+           for bits, flag in [(32, u.UC_MODE_RISCV32), (64, u.UC_MODE_RISCV64)]},
         "thumb": (u.UC_ARCH_ARM, u.UC_MODE_THUMB | u.UC_MODE_MCLASS,
                   arm.UC_ARM_REG_SP, arm.UC_ARM_REG_LR, arm.UC_ARM_REG_R0, arm.UC_ARM_REG_PC),
         "aarch64": (u.UC_ARCH_ARM64, 0, aa.UC_ARM64_REG_SP, aa.UC_ARM64_REG_LR,
@@ -82,7 +99,7 @@ def emulate(binary, target):
         else:
             cpu.reg_write(sp, stop)
             cpu.reg_write(lr, stop | int(target == "thumb"))
-        cpu.emu_start(elf.header.e_entry, stop, count=10000000)
+        cpu.emu_start(elf.header.e_entry, stop, count=100000000)
     if cpu.reg_read(pc) != stop or cpu.reg_read(ret):
         raise RuntimeError((target, cpu.reg_read(pc), cpu.reg_read(ret)))
 
@@ -96,21 +113,46 @@ def run(tmp):
         expected = {"amd64-linux": (64, "unqualified"),
                     "thumb-freestanding-eabi": (32, "require_fallback_or_reject"),
                     "aarch64-freestanding-none": (64, "unqualified"),
+                    "riscv32-freestanding-none": (32, "unqualified"),
+                    "riscv64-freestanding-none": (64, "unqualified"),
                     "x86-freestanding-none": (32, "unqualified"),
                     "wasm32-freestanding": (32, "no_shared_memory")}
+        for t in targets:
+            arch = t["id"].split("-")[0]
+            size = {"amd64": [1, 15], "x86": [1, 15], "thumb": [2, 4],
+                    "aarch64": [4, 4], "riscv32": [2, 4], "riscv64": [2, 4], "wasm32": None}
+            if (t["instruction_bytes"] != size[arch]
+                    or t["gpr_bits"] != (None if arch == "wasm32" else t["pointer_bits"])):
+                raise ValueError("incompatible register or instruction width")
         if (profile["schema"] != "portable64-v1" or profile["guest"] != "NOT_EXECUTED"
                 or len(targets) != len(expected)
                 or {t["id"]: (t["pointer_bits"], t["atomic64"]) for t in targets} != expected
                 or next(t for t in targets if t["id"].startswith("thumb"))["cpu"] != "cortex_m4"
                 or profile["reference"] != dict(endian="little", integer_bits=64, limb_bits=32,
-                                                 operations=["add", "sub"], signedness=["unsigned", "signed"])):
+                                                 operations=["add", "sub", "mul", "div", "rem"], signedness=["unsigned", "signed"])):
             raise ValueError("incompatible portability profile")
     elif len(sys.argv) != 1:
         raise ValueError("expected at most one profile path")
+    # Wide address oracle. Compare before narrowing or computing a wrapping end.
+    for bits in (16, 32, 64):
+        off, length, cap = z.BitVecs("off length cap", 64)
+        fits = z.And(z.ULE(cap, 2**bits - 1), z.ULE(off, cap), z.ULE(length, cap - off))
+        exact = z.And(z.ULE(cap, 2**bits - 1),
+                      z.ULE(z.ZeroExt(1, off) + z.ZeroExt(1, length), z.ZeroExt(1, cap)))
+        solver = z.Solver()
+        solver.add(fits != exact)
+        if solver.check() != z.unsat:
+            raise RuntimeError(f"unproven span check for {bits}")
+    print("3 unsigned span checks proven")
     rows = list(vectors())
     print("4 SMT models proven,", len(rows), "cases per target")
     (tmp / "vectors.h").write_text("static const word cases[][8]={\n" + "".join(
         "{" + ",".join(map(str, row)) + "},\n" for row in rows) + "};\n")
+    if include := os.environ.get("ATTO_FORGE_INCLUDE"):
+        subprocess.check_call(["g++", "-std=c++20", "-O2", "-fsanitize=undefined",
+                               "-fno-sanitize-recover=all", "-I", include, "-I", tmp,
+                               SOURCE.with_name("forge.cpp"), "-o", tmp / "forge"])
+        subprocess.check_call([tmp / "forge"])
     flags = ["-O2", "-I", str(tmp), str(SOURCE), "-o"]
     lib = tmp / "native.so"
     subprocess.check_call(["gcc", "-shared", "-fPIC", "-DADDRESS_BITS=64",
@@ -119,7 +161,13 @@ def run(tmp):
     if failure:
         raise RuntimeError(f"native vector {failure}")
     print("native GCC passed")
+    for small in ("avr", "msp430"):
+        subprocess.check_call([sys.executable, "-m", "ziglang", "cc", "-target",
+                               small + "-freestanding-none", "-ffreestanding", "-DSHARED",
+                               "-DADDRESS_BITS=16", "-c", *flags, tmp / (small + ".o")])
+        print(small, "object only")
     for triple, width in [("thumb-freestanding-eabi", 32), ("aarch64-freestanding-none", 64),
+                          ("riscv32-freestanding-none", 32), ("riscv64-freestanding-none", 64),
                           ("x86-freestanding-none", 32), ("wasm32-freestanding", 32)]:
         arch = triple.split("-")[0]
         wasm = arch == "wasm32"
