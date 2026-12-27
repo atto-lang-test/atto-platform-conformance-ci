@@ -123,6 +123,42 @@
       "scenario": "deterministic simulated transport",
       "expected": "accept",
       "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CCSC-V1-021",
+      "scenario": "abort prepared move restores sender",
+      "expected": "accept",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CCSC-V1-022",
+      "scenario": "accept before mailbox commit",
+      "expected": "reject",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CCSC-V1-023",
+      "scenario": "duplicate terminal settlement",
+      "expected": "reject",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CCSC-V1-024",
+      "scenario": "reclaim after receiver acceptance",
+      "expected": "reject",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CCSC-V1-025",
+      "scenario": "return after committed move",
+      "expected": "accept",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "id": "CCSC-V1-026",
+      "scenario": "stale destination incarnation acceptance",
+      "expected": "reject",
+      "status": "NOT_EXECUTED"
     }
   ]
 }
