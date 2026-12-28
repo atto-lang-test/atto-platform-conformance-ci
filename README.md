@@ -5,11 +5,18 @@ implements the language-neutral actor host ABI, and thin bindings let Python,
 Node.js, Ruby, Java, Rust, .NET, PHP, Erlang and Go actors run against it with
 the same guarantees as compiled AttoLang actors.
 
-This implements the **candidate** contract in
+This implements the **candidate** in-process contract in
 [actor-language-host-abi-v1](https://github.com/atto-lang/atto-spec/blob/main/language/actor-language-host-abi-v1.md)
 §4 ("foreign-language actors"), under the rules of
-[ffi-boundary-v1](https://github.com/atto-lang/atto-spec/blob/main/language/ffi-boundary-v1.md).
+[ffi-boundary-v1](https://github.com/atto-lang/atto-spec/blob/main/language/ffi-boundary-v1.md)
+and [polyglot-actor-guest-contract-v1](https://github.com/atto-lang/atto-spec/blob/main/architecture/polyglot-actor-guest-contract-v1.md).
 It is a reference host, not conformance certification of any atto backend.
+
+### Related repositories in the foreign-actor stack
+
+- **[atto-actor-abi.c](https://github.com/atto-lang/atto-actor-abi.c)** (`<atto/actor_abi.h>`): stateless C17 actor image/manifest descriptors, 10-bit extension negotiation (`ATTO_ACTOR_POLYGLOT_V1`, `ATTO_ACTOR_PROXY_V1`, `ATTO_ACTOR_HOTLOAD_V1`, `ATTO_ACTOR_DURABLE_V1`; see [actor-extension-negotiation-v1](https://github.com/atto-lang/atto-spec/blob/main/language/actor-extension-negotiation-v1.md)), upgrade compatibility checks, and fenced durable-turn proposal validation. `atto-actor-abi.c/tests/host.c` exercises `<atto/actor_abi.h>` directly against this repository's `<atto/actor.h>` runtime.
+- **[atto-proxy-workers](https://github.com/atto-lang/atto-proxy-workers)**: out-of-process cross-language actor worker SDKs (C++, Go, Java, Scala, Erlang, Rust) and fenced durable listener delivery over `stdio`, `unix-socket`, `tcp`, and `shared-memory` (`ATTO_ACTOR_PROXY_V1`). Use `atto-polyglot-actors` for low-latency in-process FFI turns inside a trusted host process, and `atto-proxy-workers` when guest runtimes require OS process isolation and independent memory/CPU confinement.
+- **[atto-native-hotload.c](https://github.com/atto-lang/atto-native-hotload.c)**: native shared-library hot loading and generation lease lifetimes (`ATTO_ACTOR_HOTLOAD_V1`).
 
 ```
 atto-polyglot-actors/
