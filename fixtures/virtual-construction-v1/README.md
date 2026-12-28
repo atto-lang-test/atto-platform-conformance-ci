@@ -50,3 +50,18 @@ Repeat with each header below replacing the constructor header. Also move the co
 - `constructor (Abcd)(int x): self`
 
 Reject an unknown owner, a missing required field assignment or two declarations of the same signature across spellings. Check an ordinary field named `on` as a contextual keyword control. Same-module tests cannot establish external visibility.
+
+## Opt-in overload checks
+
+For both methods and constructors, run each family in both declaration orders. Repeat with one member moved out of line.
+
+| Parameter lists | Supplied arguments | Required outcome |
+| --- | --- | --- |
+| `(int x)`, `(bool x)` | `(false)` | Boolean overload |
+| `(int x)`, `(int x, bool b? ??= false)` | `(1)` | Fully supplied overload |
+| `(int x, int y? ??= 2)` | `(1)` | Bind y to 2 |
+| Same | `(1, 0)` | Preserve explicit zero |
+| `(int x, int y? ??= 2)`, `(int x, bool b? ??= false)` | `(1)` | Ambiguous call |
+| `(int x)`, `(int y? ??= 1)` | Any | Duplicate declaration |
+
+Use distinct observable returns or field writes. The existing manifests do not certify this extension.
