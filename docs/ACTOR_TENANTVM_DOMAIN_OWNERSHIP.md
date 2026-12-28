@@ -57,3 +57,37 @@ Track domains, ownership, lifetimes, effects, capabilities and mobility in owner
 Add .atto positive/negative fixtures, typed diagnostic IDs, runtime fault injection, allocator counters and executable guest tests. Test host->VM, VM->host, VM->VM, actor->actor and remote paths independently; test nested captures, graph aliases, resource handles and async suspension. Record backend, exact head, profile, runner steps, artifact and results. Status: NOT_IMPLEMENTED for missing feature, NOT_EXECUTED for absent/zero-step execution, PARTIAL for incomplete coverage, FAILED for actual failures, VERIFIED only for evidenced passing coverage. Qualify Java, Rust, LLVM, .NET, Cranelift, JS, Forge and Wasmtime according to supported AOT profiles; never infer parity from documentation. Rust-only test tooling.
 
 Related repositories: https://github.com/atto-lang/atto-spec and https://github.com/atto-lang/atto-platform-conformance.
+
+## Lifecycle and durable transfer qualification extensions
+
+These cases extend DOW-003/004/005/006; DOW-009..014 are candidate IDs in spec PR #1119. The matrix is a coverage contract, not claimed execution. Each backend must supply positive and negative executable guest results; host reference is separate.
+
+| Case | Required observation | Failure injection / negative |
+|---|---|---|
+| DOW-009a | Detached backing retained across actor termination, forward move and receiver retirement; instrument allocator generation, resource identity and release count | Wrong allocator, premature free, non-detachable VM pointer, dropped final lease before destructor |
+| DOW-010a | Commit then source death: live destination accepts exactly once | Source death precommit rejects without consuming; cancellation vs commit |
+| DOW-010b | Receiver death before accept returns to live sender; both dead reclaims once | Race accept/return/reclaim/stop; receiver death after accept retires receiver inventory |
+| DOW-010c | VM teardown revokes all endpoints before settlement; guest->host move preserves only independently retained backing | Same dying VM must not receive returned ownership; stale VM vs actor epochs |
+| DOW-011 | Trusted authenticated endpoint accepts only matching exact live destination; source alone can request cancel subject to policy | Forged/foreign tokens, stale actor/VM incarnations, wrong role, revoked capability, unauthorized boundary |
+| DOW-012 | Reopen pending and terminal durable snapshots; reconstruct typed bytes and disposition together | Lost ack, torn/unpublished write, corruption, rollback, competing writer, disk full, failed sync, restart and stale authority |
+| DOW-013 | Compact resolved prefix and retain persistent issuer/sequence watermark | Attempt compact pending; replays after reopen/compaction, wraparound, missing history |
+| DOW-014 | Resource conservation across finite traces and an independently checked inductive/refinement proof | Inject duplicate ownership, missing resource, invalid transition, stale graph edge |
+| MIR-TRANSFER | Real typed ownership MIR proves every normal and abnormal successor preserves movement and cleanup obligations | Callback capture escaped loan, use after move, failure branch missing return/reclaim, wrong provenance, effect erasure, unverified FFI |
+| AOT-TRANSFER | Executed .atto guest local actor, VM-mediated and durable scenarios in supported profiles; inspect AOT artifact and allocation/reclamation counters | Interpreter fallback, tracing guest GC, unauthorized raw pointer, backend-dependent behavior |
+
+### Receipt matrix (initial status)
+
+| Backend | Positive guest | Compile-time negative | Runtime fault/retirement | AOT + zero-guest-GC |
+|---|---|---|---|---|
+| Java | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED |
+| Rust | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED |
+| LLVM | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED |
+| .NET | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED |
+| Cranelift | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED |
+| JS | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED |
+| Forge | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED |
+| Wasmtime | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED | NOT_EXECUTED |
+
+Required receipt: backend and version, exact source/compiler/runtime and spec revisions, fixture ID and hash, target/profile (including concurrent default vs explicit serial actor and single/multithread guest), actual runner/step identities, compiler diagnostic or runtime outcome, AOT artifact identity, ownership inventory and allocator counters, and independent reproduction. For durable cases record crash point, storage authority epoch, recovered disposition, replay result and payload digest. Never mark VERIFIED from a host reference, compile-only pass or zero-step job; unsupported profile needs explicit justification. No invented syntax fixtures; pin accepted grammar and actual ownership MIR API first.
+
+Reference implementation: [lifecycle #530](https://github.com/atto-lang/atto-common-source/pull/530) (37/37 executed host tests, exact head `ef1d576d801b8400792d461c95cd1a0057f85dca`, [run](https://github.com/atto-lang/atto-common-source/actions/runs/52198520144)); [durable #531](https://github.com/atto-lang/atto-common-source/pull/531) (draft; validate current head separately). Neither establishes actual guest parity. 
