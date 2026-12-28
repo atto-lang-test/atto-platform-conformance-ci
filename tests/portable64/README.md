@@ -2,7 +2,7 @@
 
 Use the dependencies in .github/workflows/portable64.yml on Linux AMD64.
 Run python tests/portable64/verify.py with an optional path to the sibling
-atto-target-profiles profiles/portable64-v1.json. CI runs standalone.
+atto-target-profiles architectures/portable64-v1.json. CI runs standalone.
 Set ATTO_FORGE_INCLUDE to an existing Forge include/atto directory to also
 exercise checked_i64.hpp against all signed rows with GCC C++20 and UBSan.
 The initial comparison used blob 856e554994591f73ee4d74d10385c1e39d9d42f8.
