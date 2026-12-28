@@ -6,6 +6,11 @@ the test that executes it. "Spec" below means
 [actor-language-host-abi-v1](https://github.com/atto-lang/atto-spec/blob/main/language/actor-language-host-abi-v1.md)
 unless another document is named.
 
+See also the sibling repositories in the foreign-actor architecture:
+- **[atto-actor-abi.c](https://github.com/atto-lang/atto-actor-abi.c)** (`<atto/actor_abi.h>`): stateless C17 manifest admission, extension negotiation (`ATTO_ACTOR_POLYGLOT_V1`, `ATTO_ACTOR_PROXY_V1`, `ATTO_ACTOR_HOTLOAD_V1`, `ATTO_ACTOR_DURABLE_V1`), upgrade compatibility, and fenced durable proposal checks ([actor-extension-negotiation-v1](https://github.com/atto-lang/atto-spec/blob/main/language/actor-extension-negotiation-v1.md)).
+- **[atto-proxy-workers](https://github.com/atto-lang/atto-proxy-workers)**: out-of-process IPC actor workers (`ATTO_ACTOR_PROXY_V1`) providing process-boundary confinement where in-process embedded runtimes leave [Gaps #1 and #2](#gaps) open.
+- **[atto-native-hotload.c](https://github.com/atto-lang/atto-native-hotload.c)**: native image loading and generation lease management (`ATTO_ACTOR_HOTLOAD_V1`).
+
 ## Boundary rules
 
 | Rule | Source | How the ABI holds it |
@@ -73,7 +78,7 @@ Type strings are NUL-terminated and their lengths exclude the NUL.
 These are deliberately out of scope for this candidate and must not be read as satisfied:
 
 1. **Host-runtime memory is not charged** (spec §2 rule 1 is met only for actor heap state).
-2. **No confinement evidence** (spec §2 rule 3): CPU/memory bounds of the guest runtime are the embedding process's problem.
+2. **No confinement evidence** (spec §2 rule 3): CPU/memory bounds of the guest runtime are the embedding process's problem; untrusted or resource-capped foreign runtimes should run out-of-process via [atto-proxy-workers](https://github.com/atto-lang/atto-proxy-workers).
 3. **No free/compaction in the heap**: `atto_heap_alloc` is a bump allocator. Freed space is reclaimed only on retirement.
 4. **`utf8` validation only**: the core does not parse JSON carried inside `utf8`.
 5. **One mutex per system**: correct, not scalable. Sharding comes later.
