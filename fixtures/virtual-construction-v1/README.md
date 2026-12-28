@@ -19,4 +19,34 @@ Run [the six additional cases](positional/manifest.tsv) relative to their own di
 
 The positive sources differ only in delimiters. Reject missing, extra and mistyped fields. The missing-field case has a matching one-argument constructor. The invalid parenthesized call matches the fields but has no matching constructor. Neither may fall back to the other operation.
 
-This suite uses grouped `with` declarations. A future declaration-equivalence check should compare an `as … end` struct followed by `constructor (Abcd)(int x): self { ... }` with its attached equivalent. The first group names the owner and the compiler supplies `self`. These six cases do not establish support for that declaration form.
+This suite uses grouped `with` declarations. The positional manifest does not measure out-of-line declaration support.
+
+## Declaration equivalence
+
+Use this additional program as a separate execution check. Expect 42.
+
+```atto
+define struct Abcd as
+    int foo;
+    bool bar;
+end
+define constructor on Abcd(int x) {
+    self.foo = x + 1;
+    self.bar = true;
+}
+define mtd on Abcd read(): int { return self.foo; }
+pub fnc main(): int {
+    const Abcd a = Abcd::make(40);
+    const Abcd b = Abcd::make{1, false};
+    return a.read() + b.foo;
+}
+```
+
+Repeat with each header below replacing the constructor header. Also move the constructor before its owner, change the struct delimiters to braces and compare with attached lowering.
+
+- `define constructor on Abcd with (int x)`
+- `define pub constructor on Abcd(int x)`
+- `define pub constructor on Abcd with (int x)`
+- `constructor (Abcd)(int x): self`
+
+Reject an unknown owner, a missing required field assignment or two declarations of the same signature across spellings. Check an ordinary field named `on` as a contextual keyword control. Same-module tests cannot establish external visibility.
