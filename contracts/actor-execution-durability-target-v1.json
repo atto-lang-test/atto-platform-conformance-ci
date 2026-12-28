@@ -18,7 +18,7 @@
   "model_evidence": {
     "kind": "MODEL_ONLY",
     "repository": "atto-lang/atto-formal-verification",
-    "commit": "71200d40124dd5ba5aae6889f94bcdd166c3d855",
+    "commit": "22da677033f17055bcf8cbf62234e4af171088c3",
     "blob": "bb1c5534d9d8a4169c9f032b07dfc9d6c02d671e",
     "cases_partially_explored": [
       "AED-01",
