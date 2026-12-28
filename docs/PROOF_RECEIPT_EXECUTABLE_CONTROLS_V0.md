@@ -35,3 +35,23 @@ Trust boundary: the selected range record and input bytes must come from an inde
 - Legacy [#588](https://github.com/ores-truffle-oreslang/oreslang-platform-conformance/pull/588), [#591](https://github.com/ores-truffle-oreslang/oreslang-platform-conformance/pull/591) and [#599](https://github.com/ores-truffle-oreslang/oreslang-platform-conformance/pull/599) cover promotion-stage adversarial cases, backend binding/zero-step semantics and duplicate JSON keys respectively; these are separate controls at the conformance ingestion boundary, not substitutes for proof replay. Preserve and reconcile these controls before merging or migrating. This is a targeted overlap triage, not a complete migration or merge audit.
 
 Next: derive the obligation from actual compiler output with independently validated extraction, prove encoding soundness, pin checker identity and policy, independently authenticate source/build provenance, and validate full transitive package receipts against the consumer's lockfile, dependency identities, required property set and target. Never promote a guest or package row based on this host model.
+
+## Package closure host controls (APB0)
+
+[Formal #160](https://github.com/atto-lang/atto-formal-verification/pull/160), exact head b716a3cefe2ec1e26ad4d6416630c9f0d6a24add, [run 52198315587](https://github.com/atto-lang/atto-formal-verification/actions/runs/52198315587), job 161413986779: 41 tests in package executable (11 new package-specific); 6/23/30 tests in other executables. Tests actually ran. All are HOST_MODEL, not actual package-manager/guest/target qualification.
+
+| Control | Expected | Host test |
+|---|---|---|
+| Canonical shared-leaf diamond | four nodes checked, deterministic bytes | checks_transitive_diamond_once_per_node |
+| Substituted payload plus fresh attacker receipt | reject against consumer lock | substituted_payload_even_with_fresh_attacker_receipt |
+| Changed version/name/build/target/artifact | reject | exact_version_name_build_target_and_artifact_changes_rejected |
+| Stale policy epoch even with rewritten header | reject | stale_policy_even_if_header_rewritten |
+| Unsupported/empty property policy | reject | unsupported_consumer_requirements_fail_closed |
+| Omitted dependency, duplicate/cyclic/unreachable/noncanonical graph | reject | omitted_dependency_duplicate_cycle_and_unreachable_node_rejected |
+| Transitive edge change | reject | changed_transitive_edge_rejected_even_if_all_nodes_reachable |
+| Valid unrelated UNSAT proof for overlapping leaf | reject | unrelated_unsat_at_leaf_rejected_even_with_fresh_manifest |
+| Old root proof under upgraded transitive graph | reject | stale_root_receipt_after_transitive_upgrade_rejected |
+| Truncation, trailing, count and length mutation | reject | truncated_trailing_count_and_length_mutations_rejected |
+| Resource/identity limits | reject | resource_and_identity_limits |
+
+C11 independent replay and Lean abstract encoding lemma are now proposed in formal #160; require stepful exact-head evidence separately. C11 expected context vectors are trusted independently derived test inputs, not a second hash/lock resolver. Real package rows remain NOT_EXECUTED: actual package manager lock snapshot and archive, imported contracts, build-time/native dependencies, actual compiler-derived typed region/ownership MIR, linked AOT guest, backend refinement/translation validation and hardware/environment assumptions. Targeted overlap: source.rs #987 (package and ownership integration), common-source #180 (package-qualified identity), index.rs #43 (freshness/index evidence—not proof admission). Preserve separate provenance controls. No new normative syntax or promotion.
