@@ -71,3 +71,11 @@ Use distinct observable returns or field writes. Run the separate [overload mani
 [The Option contract](option-overloads-v1.json) exercises 17 successful programs and seven compile-time diagnostic cases. Run `node scripts/named-overloads-v1.mjs ../atto-platform-conformance/fixtures/virtual-construction-v1/option-overloads-v1.json` in the JS checkout. The existing [named contract](named-overloads-v1.json) runs through the same checker with its own digest.
 
 The opt-in profile distinguishes required `int? x` from omittable `int? x?`. An explicit `None` selects only the None fallback. An absent slot, `omit` or `_` selects only the omission fallback. Forwarding a resolved parameter supplies its value. An untyped None that still matches multiple Option payload types is ambiguous. Scalar arguments never lift to Some during selection. These cases cover int and bool payloads with literal defaults. Nested Option payloads and computed defaults remain outside this suite.
+
+## Bounded scalar generics
+
+The [generic cases](generic-overloads-v1.json) exercise seven guest results and six compile-time rejections. Run `node scripts/named-overloads-v1.mjs ../atto-platform-conformance/fixtures/virtual-construction-v1/generic-overloads-v1.json` in the JS checkout with the matching runner. The profile enables `genericOverloads` and `omissionDefaults`.
+
+An owner has one explicit int or bool parameter. Check both instantiations even if only one is used. Keep their nominal identities distinct. A method may infer scalar variables from supplied arguments. Repeated occurrences must agree. Reject two equal-length signatures if any independent substitution makes every slot equal. A return annotation cannot distinguish signatures. The compiler emits direct calls. This experimental profile excludes generic bounds, nested generic arguments and generic defaults.
+
+Run `z3 generic-overload.smt2` in this directory. Expect unsat, sat, unsat, unsat, sat, unsat. The [model](generic-overload.smt2) compares equality closure with exhaustive substitution for two local variables per declaration and two scalar types, and checks post-filter precedence for three candidates. It does not certify an implementation. The JS differential test checks 5,888 source cases separately.
