@@ -65,3 +65,38 @@ fn closed_virtual_construction_corpus() {
         assert_eq!(source.replace(from, to), read(qualified));
     }
 }
+
+#[test]
+fn extended_manifests_are_closed() {
+    let root = Path::new(file!()).parent().unwrap();
+    for (profile, expected) in [
+        ("positional", &[
+            ("constructor", "43"), ("shape", "42"), ("missing", "reject"),
+            ("extra", "reject"), ("types", "reject"), ("no-fallback", "reject"),
+        ][..]),
+        ("overloads", &[
+            ("default", "42"), ("zero", "40"), ("complete", "40"),
+            ("complete-reverse", "40"), ("tie", "reject"), ("duplicate", "reject"),
+            ("method-default", "42"), ("method-bool", "7"), ("method-tie", "reject"),
+            ("method-complete", "40"), ("delegate", "42"), ("delegate-cycle", "reject"),
+            ("delegate-tie", "reject"),
+        ][..]),
+    ] {
+        let dir = root.join(profile);
+        let manifest = fs::read_to_string(dir.join("manifest.tsv")).unwrap();
+        let mut required: BTreeMap<_, _> = expected.iter()
+            .map(|(name, outcome)| (format!("{name}.atto"), *outcome)).collect();
+        for line in manifest.lines() {
+            let (name, result) = line.split_once('\t').unwrap();
+            assert_eq!(required.remove(name), Some(result), "{profile}/{name}");
+            let path = dir.join(name);
+            assert!(fs::symlink_metadata(&path).unwrap().is_file());
+            assert!(!fs::read_to_string(path).unwrap().trim().is_empty());
+        }
+        assert!(required.is_empty(), "{profile} missing {required:?}");
+        let count = fs::read_dir(dir).unwrap().filter(|entry| {
+            entry.as_ref().unwrap().path().extension().is_some_and(|s| s == "atto")
+        }).count();
+        assert_eq!(count, expected.len(), "{profile}");
+    }
+}
