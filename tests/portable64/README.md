@@ -32,3 +32,9 @@ uses checked two-word multiplication, compares the remaining capacity before
 narrowing and preserves the destination on failure. A return value of
 1,000,000 plus the zero-based row index identifies a span failure. These
 are ABI offset checks only. No pointer is constructed or dereferenced.
+
+The shift suite checks all valid counts for signed 64-bit `<<<`, `>>>` and
+`ashr` against Python integers. Negative, oversized and high-word-only
+counts must fail without writing either result word. A failure code of
+2,000,000 plus the row index identifies the shift fixture. This does not
+change the ten arithmetic modes used by the JS and Forge adapters.
