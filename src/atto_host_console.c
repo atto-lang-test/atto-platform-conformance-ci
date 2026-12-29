@@ -7,11 +7,11 @@
 #include "atto/abi.h"
 
 #include <stdio.h>
-#include <stdlib.h>
+
 
 #define ATTO_MAX_ACTORS 256
 
-static atto_actor_ops_t* g_actors[ATTO_MAX_ACTORS];
+static atto_actor_ops_t g_actors[ATTO_MAX_ACTORS];
 static uint64_t g_actor_count = 0;
 
 uint64_t atto_actor_spawn(const atto_host_t* host,
@@ -20,20 +20,13 @@ uint64_t atto_actor_spawn(const atto_host_t* host,
   if (g_actor_count >= ATTO_MAX_ACTORS) return 0;
 
   uint64_t pid = ++g_actor_count;
-  /* The registry owns a copy of the vtable: bindings may pass a stack or
-   * temporary struct, and the actor outlives the spawn() call. Slots are
-   * never reclaimed in this scaffold (no stop API yet), so the copy is
-   * process-lifetime by design. */
-  atto_actor_ops_t* copy = malloc(sizeof(*copy));
-  if (copy == NULL) return 0;
+  /* Use the bounded registry itself for storage. A failed init consumes
+   * its pid so a callback cannot retain an alias to a later actor. */
+  atto_actor_ops_t* copy = &g_actors[pid - 1];
   *copy = *ops;
-  g_actors[pid - 1] = copy;
-
-  if (ops->on_spawn != NULL) {
-    if (ops->on_spawn(ops->ctx, pid, init) != 0) {
-      g_actors[pid - 1] = NULL; /* fail closed: retract the slot */
-      return 0;
-    }
+  if (copy->on_spawn && copy->on_spawn(copy->ctx, pid, init) != 0) {
+    *copy = (atto_actor_ops_t){0};
+    return 0;
   }
   return pid;
 }
@@ -42,8 +35,8 @@ static atto_value_t console_send(void* ctx, uint64_t pid, atto_value_t msg) {
   (void)ctx;
   atto_value_t out = atto_nil();
   if (pid == 0 || pid > g_actor_count) return out;
-  const atto_actor_ops_t* ops = g_actors[pid - 1];
-  if (ops == NULL) return out;
+  const atto_actor_ops_t* ops = &g_actors[pid - 1];
+  if (ops->on_message == NULL) return out;
   ops->on_message(ops->ctx, pid, msg, &out);
   return out;
 }
