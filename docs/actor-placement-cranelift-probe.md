@@ -45,3 +45,25 @@ rustc --edition 2024 "$tmp/src/probe.rs" -o "$tmp/probe"
 ```
 
 Next run the unmodified compiler after actor lowering is implemented. Require actual AOT output, ready/send/output/done ordering, expected reply and exit code from the manifest. A single reply cannot demonstrate overlap or isolation.
+
+## Supervised profile follow-up
+
+The historical parser inputs above omit a supervisor. Preserve them for reproduction. The separate `fixtures/supervised-actor-v1` cases use explicit supervision and the opt-in compiler path at atto-lang/atto-source.cranelift commit a5824aec8f52d2f44777cd2be04e5a098ace1d0d. The adapter receives an absolute source path. It must report exactly the program output on stdout and lifecycle events on stderr. Rejections exit 1 with a diagnostic and no actor events or output.
+
+Run from the conformance checkout with CRANELIFT set to the absolute compiler checkout.
+
+```sh
+suite=fixtures/supervised-actor-v1/check.sh
+adapter="$CRANELIFT/actor-aot/run.sh"
+ACTOR_BACKEND=rust sh "$suite" "$adapter"
+ACTOR_BACKEND=llvm17 sh "$suite" "$adapter"
+ACTOR_BACKEND=cranelift ATTO_COMPILER="$CRANELIFT/target/debug/orescranelift" sh "$suite" "$adapter"
+```
+
+| Path | Supervised profile evidence | Production guest |
+| --- | --- | --- |
+| Rust host receive | 3 native executions and 2 expected rejections passed locally | NOT_EXECUTED |
+| LLVM 17 receive linked with the Rust host | 3 native executions and 2 expected rejections passed locally | NOT_EXECUTED |
+| Cranelift compiler bundle | Isolated scalar parser accepted both generated functions. The complete CLI and object path still require a successful build and execution. | NOT_EXECUTED |
+
+The two local paths share a parser and lifecycle host. Each ordinary and serial run of the compiler repository's test.sh also passed 51 host tests including direct SHARED and ISOLATED mail delivery after unrelated tenant revocation, sibling heap separation within a tenant and denial of unqualified untrusted admission. The fixture driver alone does not prove these properties. No result qualifies a TenantVM sandbox or general actor lowering.
