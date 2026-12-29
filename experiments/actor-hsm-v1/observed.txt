@@ -1,0 +1,22 @@
+java valid GRAPH_MATCH 0 GRAPH_OK
+java duplicate GRAPH_MATCH 1 Exception in thread "main" java.lang.IllegalArgumentException: Oreslang parse error at 6:16: E_MACHINE_GRAPH: duplicate event in state
+java missing GRAPH_MATCH 1 Exception in thread "main" java.lang.IllegalArgumentException: Oreslang parse error at 2:5: E_MACHINE_GRAPH: unknown initial or successor state
+java initial GRAPH_MATCH 1 Exception in thread "main" java.lang.IllegalArgumentException: Oreslang parse error at 2:5: E_MACHINE_GRAPH: missing initial state
+forge valid UNQUALIFIED 1 oresforge: unsupported actor syntax at byte 119
+forge duplicate UNQUALIFIED 1 oresforge: unsupported actor syntax at byte 119
+forge missing UNQUALIFIED 1 oresforge: unsupported actor syntax at byte 119
+forge initial UNQUALIFIED 1 oresforge: unsupported actor syntax at byte 89
+llvm valid UNQUALIFIED 1 2:5: E_SYNTAX: expected an actor member (field, method or receive), found 'state'
+llvm duplicate UNQUALIFIED 1 2:5: E_SYNTAX: expected an actor member (field, method or receive), found 'state'
+llvm missing UNQUALIFIED 1 2:5: E_SYNTAX: expected an actor member (field, method or receive), found 'state'
+llvm initial UNQUALIFIED 1 2:5: E_SYNTAX: expected an actor member (field, method or receive), found 'state'
+net valid UNQUALIFIED 2 E_PARSE: expected fnc; got define
+net duplicate UNQUALIFIED 2 E_PARSE: expected fnc; got define
+net missing UNQUALIFIED 2 E_PARSE: expected fnc; got define
+net initial UNQUALIFIED 2 E_PARSE: expected fnc; got define
+cranelift NOT_EXECUTED
+native NOT_EXECUTED
+js valid UNQUALIFIED 1 error: E_ACTOR_MEMORY_GUEST_UNSUPPORTED: JS scalar-v1 requires typed actor heap, nominal layout and ownership lowering at 1:8
+js duplicate UNQUALIFIED 1 error: E_ACTOR_MEMORY_GUEST_UNSUPPORTED: JS scalar-v1 requires typed actor heap, nominal layout and ownership lowering at 1:8
+js missing UNQUALIFIED 1 error: E_ACTOR_MEMORY_GUEST_UNSUPPORTED: JS scalar-v1 requires typed actor heap, nominal layout and ownership lowering at 1:8
+js initial UNQUALIFIED 1 error: E_ACTOR_MEMORY_GUEST_UNSUPPORTED: JS scalar-v1 requires typed actor heap, nominal layout and ownership lowering at 1:8
