@@ -64,4 +64,4 @@ For both methods and constructors, run each family in both declaration orders. R
 | `(int x, int y? ??= 2)`, `(int x, bool b? ??= false)` | `(1)` | Ambiguous call |
 | `(int x)`, `(int y? ??= 1)` | Any | Duplicate declaration |
 
-Use distinct observable returns or field writes. The existing manifests do not certify this extension.
+Use distinct observable returns or field writes. Run the separate [overload manifest](overloads/manifest.tsv) with scalar omission defaults and constructor delegation enabled. Eight programs return the listed integer. Five require a compile-time diagnostic for ambiguity, duplicate signature or a delegation cycle. Unsupported syntax alone cannot satisfy a negative case.
