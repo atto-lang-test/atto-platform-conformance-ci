@@ -83,7 +83,34 @@ word checked(word *p, word mode) {
 
 #ifndef SHARED
 #include "vectors.h"
+// Unsigned ABI byte counts. Compute offset only after proving the full
+// product and span fit. The destination remains unchanged on rejection.
+typedef __UINT64_TYPE__ wide;
+static wide decode(const word *p) {
+    return ((wide)p[1] << 32) | p[0];
+}
+
+static word element_span(const word *v, __UINTPTR_TYPE__ *out) {
+    wide index = decode(v), stride = decode(v + 2);
+    wide width = decode(v + 4), capacity = decode(v + 6);
+    if (!stride || capacity > __UINTPTR_MAX__) return 0;
+    word p[] = {v[0], v[1], v[2], v[3], 0, 0};
+    if (checked(p, 4)) return 0;
+    wide offset = decode(p + 4);
+    if (offset > capacity || width > capacity - offset) return 0;
+    *out = (__UINTPTR_TYPE__)offset;
+    return 1;
+}
+
 unsigned run(void) {
+    for (unsigned i = 0; i < sizeof spans / sizeof *spans; ++i) {
+        const word *v = spans[i];
+        __UINTPTR_TYPE__ out = 123;
+        word ok = element_span(v, &out);
+        const word *expected = v + (ADDRESS_BITS == 32 ? 8 : 11);
+        if (ok != expected[0] || out != decode(expected + 1))
+            return 1000000u + i;
+    }
     for (unsigned i = 0; i < sizeof cases / sizeof *cases; ++i) {
         const word *v = cases[i];
         word p[] = {v[0], v[1], v[2], v[3], 123, 456};
