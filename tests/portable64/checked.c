@@ -81,6 +81,30 @@ word checked(word *p, word mode) {
     return 0;
 }
 
+// Signed int bit patterns. Counts are full-width, never implicitly masked.
+// Modes are <<<, >>> and ashr. Unsigned intermediates avoid signed C shifts.
+static word checked_shift(pair x, pair count, word op, pair *out) {
+    if (count.hi || count.lo >= 64 || op > 2) return 1;
+    word k = count.lo;
+    word fill = op == 2 ? 0u - (x.hi >> 31) : 0;
+    if (k >= 32) {
+        x = op == 0 ? (pair){0, x.lo} : (pair){x.hi, fill};
+        k -= 32;
+    }
+    // k == 0 also covers an exact word shift. Never shift a C word by 32.
+    if (k) {
+        if (op == 0) {
+            x.hi = (x.hi << k) | (x.lo >> (32 - k));
+            x.lo <<= k;
+        } else {
+            x.lo = (x.lo >> k) | (x.hi << (32 - k));
+            x.hi = (x.hi >> k) | (fill << (32 - k));
+        }
+    }
+    *out = x;
+    return 0;
+}
+
 #ifndef SHARED
 #include "vectors.h"
 // Unsigned ABI byte counts. Compute offset only after proving the full
@@ -103,6 +127,13 @@ static word element_span(const word *v, __UINTPTR_TYPE__ *out) {
 }
 
 unsigned run(void) {
+    for (unsigned i = 0; i < sizeof shifts / sizeof *shifts; ++i) {
+        const word *v = shifts[i];
+        pair out = {123, 456};
+        word status = checked_shift((pair){v[0],v[1]}, (pair){v[2],v[3]}, v[4], &out);
+        if (status != v[5] || out.lo != v[6] || out.hi != v[7])
+            return 2000000u + i;
+    }
     for (unsigned i = 0; i < sizeof spans / sizeof *spans; ++i) {
         const word *v = spans[i];
         __UINTPTR_TYPE__ out = 123;
