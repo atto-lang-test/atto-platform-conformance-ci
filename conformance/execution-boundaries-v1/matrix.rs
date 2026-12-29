@@ -111,3 +111,66 @@ fn publication_orderings() {
     permutations(&mut [0, 1, 2, 3, 4, 5], 0, &mut total);
     assert_eq!(total, 1440);
 }
+
+// Compare the worklist with an independent transitive closure over every
+// directed graph on three nodes, including self edges and disconnected cycles.
+#[test]
+fn all_three_node_effect_graphs() {
+    use boundary::{check_calls, infer_calls, Callable, Effect, Profile};
+    let mut cases = 0;
+    for mask in 0usize..512 {
+        let mut reach = [[false; 3]; 3];
+        let mut edges = [Vec::new(), Vec::new(), Vec::new()];
+        for i in 0..3 {
+            reach[i][i] = true;
+            for j in 0..3 {
+                if mask & (1 << (i * 3 + j)) != 0 {
+                    reach[i][j] = true;
+                    edges[i].push(j);
+                }
+            }
+        }
+        for k in 0..3 {
+            for i in 0..3 {
+                for j in 0..3 {
+                    reach[i][j] |= reach[i][k] && reach[k][j];
+                }
+            }
+        }
+        for native in 0usize..8 {
+            let graph: Vec<_> = (0..3)
+                .map(|i| Callable {
+                    effects: if native & (1 << i) != 0 {
+                        &[Effect::NativeThread]
+                    } else {
+                        &[Effect::TaskSpawn]
+                    },
+                    callees: &edges[i],
+                })
+                .collect();
+            for root in 0..3 {
+                let actual = infer_calls(&graph, root).unwrap();
+                let requires_thread =
+                    |i: usize| (0..3).any(|j| reach[i][j] && native & (1 << j) != 0);
+                for i in 0..3 {
+                    assert_eq!(actual[i].is_some(), reach[root][i]);
+                    if let Some(summary) = actual[i] {
+                        assert_eq!(summary.native_thread, requires_thread(i));
+                        assert_eq!(
+                            summary.spawns_task,
+                            (0..3).any(|j| reach[i][j] && native & (1 << j) == 0)
+                        );
+                    }
+                }
+                let expected = if requires_thread(root) {
+                    Err(Denial::NativeThread)
+                } else {
+                    Ok(())
+                };
+                assert_eq!(check_calls(&graph, root, Profile::TenantVm, true), expected);
+                cases += 1;
+            }
+        }
+    }
+    assert_eq!(cases, 12288);
+}
