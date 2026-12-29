@@ -1,6 +1,6 @@
 # Execution boundary vectors v1
 
-HOST_ONLY. Guest AOT and backend parity remain NOT_EXECUTED. See [spec proposal](https://github.com/atto-lang/atto-spec/pull/1158) and [Rust adapter](https://github.com/atto-lang/atto-source.rs/pull/2365). Tested with atto-source.rs commit eaed12c094d66f384b57d6e7bfb7d19b634c6a7b.
+HOST_ONLY. Guest AOT and backend parity remain NOT_EXECUTED. See [spec proposal](https://github.com/atto-lang/atto-spec/pull/1158) and [Rust adapter](https://github.com/atto-lang/atto-source.rs/pull/2365). Tested with atto-source.rs commit e842c29e5916c86a495577243a83f73fbc6caa6a.
 
 Run from this directory with a trusted checkout using `sh run.sh /absolute/path/to/atto-source.rs/native/src`. The runner copies the two production modules into a temporary directory and runs their unit tests and the matrix with rustc. No downloads or interpretation of guest code.
 
@@ -23,3 +23,7 @@ The first pair checks only suspension. Owned tasks require Send and exclude loan
 ## Replacement schedules
 
 Permute cancellation, physical turn return, last callback return, cleanup attempt, publication attempt and stop exactly once in each actor mode. Verify each prefix against independent return, release, retirement, publication and stop flags. A failed cleanup attempt is not retried. This enumerates 1,440 serializations of six events, not arbitrary interleavings or a proof of scheduler correctness.
+
+## Execution effects
+
+The harness checks 512 directed graphs with three nodes, all eight assignments of native thread versus logical task creation, and all three roots. It compares reachable function summaries and TenantVM admission against an independent transitive closure in 12,288 cases. These are supplied direct effects. Source inference for guest operations remains unqualified.
