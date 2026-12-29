@@ -67,3 +67,9 @@ ACTOR_BACKEND=cranelift ATTO_COMPILER="$CRANELIFT/target/debug/orescranelift" sh
 | Cranelift compiler bundle | Isolated scalar parser accepted both generated functions. The complete CLI and object path still require a successful build and execution. | NOT_EXECUTED |
 
 The two local paths share a parser and lifecycle host. Each ordinary and serial run of the compiler repository's test.sh also passed 51 host tests including direct SHARED and ISOLATED mail delivery after unrelated tenant revocation, sibling heap separation within a tenant and denial of unqualified untrusted admission. The fixture driver alone does not prove these properties. No result qualifies a TenantVM sandbox or general actor lowering.
+
+## Independent host admission cases
+
+Run `sh fixtures/host-admission-v1/check.sh "$COMMON"` with COMMON pointing to atto-lang/atto-common-source #546 at 729bb70c3209422c361dbd03afa19f58b0c1a455. The script verifies both header blobs and builds C11 and C++17 at O0 and O3 with assertions disabled. It checks 1,944 combinations in each build. Only a live trusted direct grant with no tenant record and a live trusted hosted grant with its exact current domain pass in this matrix. The host has no qualified untrusted profile. This predicate has no dispatch-mode input. Direct SHARED and ISOLATED execution remain separate lifecycle tests.
+
+To test an independent host implementation, compile matrix.c with a declaration header for the adapter and `-DADMISSION_PREDICATE=your_adapter`. Match the reference predicate signature and return 1 for admission and 0 for denial. The public turn ABI uses a different return convention. Report reference and adapter results separately.
