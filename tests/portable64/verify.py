@@ -73,6 +73,25 @@ def vectors():
             yield (a & MASK, a >> 32, b & MASK, b >> 32, mode, error, *out)
 
 
+def span_vectors():
+    # Use unbounded arithmetic, independent of the C multiply and subtraction.
+    def words(n):
+        return (n & MASK, n >> 32)
+
+    for bits in (16, 32, 64):
+        limit = (1 << bits) - 1
+        for index, stride, width, capacity in itertools.product(
+                [0, 1, 2, limit // 8, limit // 8 + 1, limit, 1 << 63],
+                [0, 1, 2, 8, limit], [0, 1, 8, limit],
+                [0, limit - 1, limit, min(limit + 1, 2**64 - 1)]):
+            row = (*words(index), *words(stride), *words(width), *words(capacity))
+            offset = index * stride
+            for target in (32, 64):
+                ok = stride > 0 and offset + width <= capacity < (1 << target)
+                row += (int(ok), *words(offset if ok else 123))
+            yield row
+
+
 def emulate(binary, target):
     arch, mode, sp, lr, ret, pc = {
         **{f"riscv{bits}": (u.UC_ARCH_RISCV, flag, rv.UC_RISCV_REG_SP, rv.UC_RISCV_REG_RA,
@@ -148,6 +167,13 @@ def run(tmp):
     print("4 SMT models proven,", len(rows), "cases per target")
     (tmp / "vectors.h").write_text("static const word cases[][8]={\n" + "".join(
         "{" + ",".join(map(str, row)) + "},\n" for row in rows) + "};\n")
+    spans = list(span_vectors())
+    print(len(spans), "span checks per executing target")
+    with (tmp / "vectors.h").open("a") as header:
+        header.write("static const word spans[][14]={\n")
+        for row in spans:
+            header.write("{" + ",".join(map(str, row)) + "},\n")
+        header.write("};\n")
     if js_root := os.environ.get("ATTO_JS_ROOT"):
         for args in ([], ["--jitless"]):
             subprocess.run(["node", *args, SOURCE.with_name("guest.mjs"), js_root],
