@@ -8,9 +8,10 @@
 
 #include <stdio.h>
 
+
 #define ATTO_MAX_ACTORS 256
 
-static const atto_actor_ops_t* g_actors[ATTO_MAX_ACTORS];
+static atto_actor_ops_t g_actors[ATTO_MAX_ACTORS];
 static uint64_t g_actor_count = 0;
 
 uint64_t atto_actor_spawn(const atto_host_t* host,
@@ -19,13 +20,13 @@ uint64_t atto_actor_spawn(const atto_host_t* host,
   if (g_actor_count >= ATTO_MAX_ACTORS) return 0;
 
   uint64_t pid = ++g_actor_count;
-  g_actors[pid - 1] = ops;
-
-  if (ops->on_spawn != NULL) {
-    if (ops->on_spawn(ops->ctx, pid, init) != 0) {
-      g_actors[pid - 1] = NULL; /* fail closed: retract the slot */
-      return 0;
-    }
+  /* Use the bounded registry itself for storage. A failed init consumes
+   * its pid so a callback cannot retain an alias to a later actor. */
+  atto_actor_ops_t* copy = &g_actors[pid - 1];
+  *copy = *ops;
+  if (copy->on_spawn && copy->on_spawn(copy->ctx, pid, init) != 0) {
+    *copy = (atto_actor_ops_t){0};
+    return 0;
   }
   return pid;
 }
@@ -34,8 +35,8 @@ static atto_value_t console_send(void* ctx, uint64_t pid, atto_value_t msg) {
   (void)ctx;
   atto_value_t out = atto_nil();
   if (pid == 0 || pid > g_actor_count) return out;
-  const atto_actor_ops_t* ops = g_actors[pid - 1];
-  if (ops == NULL) return out;
+  const atto_actor_ops_t* ops = &g_actors[pid - 1];
+  if (ops->on_message == NULL) return out;
   ops->on_message(ops->ctx, pid, msg, &out);
   return out;
 }
