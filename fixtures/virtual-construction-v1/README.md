@@ -65,3 +65,9 @@ For both methods and constructors, run each family in both declaration orders. R
 | `(int x)`, `(int y? ??= 1)` | Any | Duplicate declaration |
 
 Use distinct observable returns or field writes. Run the separate [overload manifest](overloads/manifest.tsv) with scalar omission defaults and constructor delegation enabled. Eight programs return the listed integer. Five require a compile-time diagnostic for ambiguity, duplicate signature or a delegation cycle. Unsupported syntax alone cannot satisfy a negative case.
+
+## Scalar Option overloads
+
+[The Option contract](option-overloads-v1.json) exercises 17 successful programs and seven compile-time diagnostic cases. Run `node scripts/named-overloads-v1.mjs ../atto-platform-conformance/fixtures/virtual-construction-v1/option-overloads-v1.json` in the JS checkout. The existing [named contract](named-overloads-v1.json) runs through the same checker with its own digest.
+
+The opt-in profile distinguishes required `int? x` from omittable `int? x?`. An explicit `None` selects only the None fallback. An absent slot, `omit` or `_` selects only the omission fallback. Forwarding a resolved parameter supplies its value. An untyped None that still matches multiple Option payload types is ambiguous. Scalar arguments never lift to Some during selection. These cases cover int and bool payloads with literal defaults. Nested Option payloads and computed defaults remain outside this suite.
