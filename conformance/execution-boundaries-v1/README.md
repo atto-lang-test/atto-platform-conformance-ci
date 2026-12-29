@@ -1,6 +1,6 @@
 # Execution boundary vectors v1
 
-HOST_ONLY. Guest AOT and backend parity remain NOT_EXECUTED. See [spec proposal](https://github.com/atto-lang/atto-spec/pull/1158) and [Rust adapter](https://github.com/atto-lang/atto-source.rs/pull/2365). Tested with atto-source.rs commit e842c29e5916c86a495577243a83f73fbc6caa6a.
+HOST_ONLY. Guest AOT and backend parity remain NOT_EXECUTED. See [spec proposal](https://github.com/atto-lang/atto-spec/pull/1158) and [Rust adapter](https://github.com/atto-lang/atto-source.rs/pull/2365). Tested with atto-source.rs commit a05ba0045d91f546e8c42163fdd94e0bfd35617d.
 
 Run from this directory with a trusted checkout using `sh run.sh /absolute/path/to/atto-source.rs/native/src`. The runner copies the two production modules into a temporary directory and runs their unit tests and the matrix with rustc. No downloads or interpretation of guest code.
 
@@ -27,3 +27,5 @@ Permute cancellation, physical turn return, last callback return, cleanup attemp
 ## Execution effects
 
 The harness checks 512 directed graphs with three nodes, all eight assignments of native thread versus logical task creation, and all three roots. It compares reachable function summaries and TenantVM admission against an independent transitive closure in 12,288 cases. These are supplied direct effects. Source inference for guest operations remains unqualified.
+
+The imported Rust tests also cover a live host child thread during a local supervisor-actor policy switch, pending failures, replay, abort and preserved restart limits. This does not load new guest code.
