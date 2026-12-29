@@ -20,3 +20,11 @@ See [captured diagnostics](observed.txt). The positive case requires initial Clo
 | wasmtime | 784c756b4cc3ba1b5f2ec17c8e65a45afb1fe87f |
 
 Three local Linux x86-64 optimized Rust 1.85.1 runs each executed 1,000,000 alternating turns in 146,000,821, 248,250,279 and 198,290,529 ns. Inline machine size was 72 bytes, excluding borrowed tables and temporary stack space. Checkpoint length was 46 bytes. These shared-host observations establish neither a deadline nor a total memory bound.
+
+## Frontend-only recovery
+
+The 28 local observations cover seven entry points with four inputs each. Four match the restricted Java inspection contract. The other 24 fail before graph-specific validation. No positive execution is implied by rejected syntax. Native Rust and Cranelift dependency builds were killed by SIGKILL. For those two rows only, use frontend_probe.rs with the respective public snapshots and the following isolation steps. These rows exercise parse only and do not constitute full toolchain runs.
+
+- Rust native uses the unmodified native/src/frontend.rs from base 5428eae679dc4732df1b4ae7d56b8f83bdde9804 (unchanged by #709), next to frontend_probe.rs renamed to main.rs in a Cargo 2021 package with logos pinned to 0.16.1. Compile on Rust 1.96.0 and supply the binary as ORESC.
+- For Cranelift, copy src to a sibling directory in the checkout so relative stdlib paths still resolve. Remove just the unused scalar_library module declaration and its path attribute in that copy of frontend.rs to avoid linking the object backend. Compile frontend_probe.rs in the copy with rustc 1.96.0, edition 2024, and supply the result as CRANELIFT. No parsing branches were replaced. The separate upstream flat_machine_table_v1.rs test target passed three checks. It cannot establish source syntax support.
+- The .NET observation used the net8.0 Atto.Cil.Compiler project in isolation with SDK 8.0.416. Forge used the C++20 actor-ir path. The Java build selected the parser source tree and its dependencies without building the full GraalVM module. The JavaScript adapter called compile directly. LLVM requested textual IR. Wasmtime is a separate host, with no compatible guest from these cases.
