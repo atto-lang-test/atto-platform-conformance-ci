@@ -6,7 +6,7 @@ All cases NOT_EXECUTED. IIM-C01 empty collection concurrent overlapping inserts 
 
 ## Host differential experiment
 
-Use the sibling atto-common-source checkout at [the tested source revision](https://github.com/atto-lang/atto-common-source/commit/0b9851bf95c6483dd2a6c9d9800f6bc1f7fb829f). Run from the conformance root.
+Use the sibling atto-common-source checkout at [the tested source revision](https://github.com/atto-lang/atto-common-source/commit/51d5043a2126c6f55c786dc41703dea3a742b4a3). Run from the conformance root.
 
 ```sh
 rustc -O --edition 2021 --crate-type lib ../atto-common-source/tools/iim/iim.rs -o /tmp/libiim.rlib
