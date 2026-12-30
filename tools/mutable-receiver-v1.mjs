@@ -10,6 +10,9 @@ const js=target==='js'?await import('../../source.js/src/program-v2.mjs'):null;
 const fixture=name=>fs.readFileSync(new URL('../fixtures/mutable-receiver-v1/'+name+'.atto',import.meta.url),'utf8');
 const base=fixture('updates');
 const variants=[
+  ['overflow',base.replace('35','9223372036854775806'),'overflow'],
+  ['limit',base.replace('  c.bump(4);','  c.bump(4);\n'.repeat(16)),/update/i],
+  ['boundary',base.replace('  c.bump(4);','  c.bump(4);\n'.repeat(15)),98n],
   ['renamed',base.replaceAll('Counter','Meter').replaceAll('value','total')
     .replaceAll('bump','debit').replaceAll('extra','amount').replaceAll('read','balance')
     .replace('35','91').replace('+','-').replace('(4)','(17)'),71n],
@@ -29,7 +32,9 @@ for(const [name,source,expected] of [
       const code=js.compileProgramV2(source);
       const ir=JSON.parse(JSON.stringify(js.compileToProgramIRV2(source)));
       assert.equal(js.compileProgramIRV2(ir),code);
-      assert.equal((await import('data:text/javascript,'+encodeURIComponent(code))).main(),expected);
+      const {main}=await import('data:text/javascript,'+encodeURIComponent(code));
+      if(expected==='overflow') assert.throws(main,{name:'ArithmeticOverflowError'});
+      else assert.equal(main(),expected);
     }
   }else{
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'receiver-'));
@@ -47,7 +52,9 @@ for(const [name,source,expected] of [
         assert.equal(result.status,0,result.stderr);
         const mod=new WebAssembly.Module(fs.readFileSync(output));
         assert.deepEqual(WebAssembly.Module.imports(mod),[]);
-        assert.equal(new WebAssembly.Instance(mod,{}).exports.main(),expected);
+        const {main}=new WebAssembly.Instance(mod,{}).exports;
+        if(expected==='overflow') assert.throws(main,WebAssembly.RuntimeError);
+        else assert.equal(main(),expected);
       }
     }finally{fs.rmSync(dir,{recursive:true,force:true});}
   }
