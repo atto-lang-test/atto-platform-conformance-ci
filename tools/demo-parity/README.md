@@ -66,3 +66,31 @@ benchmark exercises the HTTP text actor slice with common transport and does
 not include the full Spin application routing, middleware or complete actor
 profiles. A comparable full-demo ranking requires the full demo to execute on
 every backend with the same admitted workload.
+
+
+## Complete mixed Spin and stdio CLI performance
+
+`benchmark-spin-mixed.py` measures the real mixed HTTP application. Supply a
+native guest executable and its ordinary launcher arguments. Every measured
+HTTP response must match its expected route, actor mode and exact body. The
+persistent mode also verifies physical socket identity. Use equal carrier and
+client counts across backends and rotate repeated sequential runs. A failed
+trial records the guest exit/error rather than silently omitting requests.
+
+`benchmark-stdio.py` measures a compiled CLI variant on identical repeated
+fixture JSONL with a real read-only SQLite database and log, explicit exact file
+grants, and byte-verified committed fixture sources. It checks all output
+records against the independent golden, verifies clean stdout/stderr and read-only
+DB bytes, and reports throughput including process startup and drain. It reports
+child RSS as a bound if a preceding Git identity subprocess had a larger peak.
+
+```sh
+python3 tools/demo-parity/benchmark-stdio.py --backend llvm --variant select \
+  --compiler-commit "$COMPILER_SHA" --runtime-commit "$RUNTIME_SHA" \
+  --demo-root /absolute/atto-stdio-cli-demo.atto --demo-commit "$DEMO_SHA" \
+  --carriers 1 --repeats 250 /absolute/compiled/enrich
+```
+
+Run the real application's behavioral probes first, then benchmark each qualified
+variant and backend with the same input and carrier count. Preserve actual native
+build receipts alongside these measurements.

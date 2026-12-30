@@ -126,6 +126,12 @@ def benchmark(args):
             'connection': 'persistent HTTP/1.1 per client' if args.reuse else 'fresh HTTP/1.1 per request',
             'guest_exit': process.returncode, 'shutdown_requested': 'SIGTERM', 'results': totals,
         }
+    except Exception as failure:
+        status = process.poll()
+        if status is not None:
+            for reader in readers:
+                reader.join(timeout=1)
+        raise RuntimeError(f"Spin guest benchmark failed (exit={status}, stderr={errors[-20:]})") from failure
     finally:
         if process.poll() is None:
             process.terminate()
