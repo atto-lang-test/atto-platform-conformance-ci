@@ -4,7 +4,7 @@ name = "atto-hosted-http-byte-pool-conformance"
 version = "0.1.0"
 root = "."
 [package]
-name = "@atto-lang.conformance.http.byte.pool"
+name = "@atto-lang.conformance.http-byte-pool"
 version = "0.1.0"
 [source]
 roots = ["."]
