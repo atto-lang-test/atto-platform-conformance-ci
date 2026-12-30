@@ -22,7 +22,7 @@ const grant = {profile:'regular',package:pkg,symbol,signature:'archive-session-v
   mode:'project',manager,helper,store,manifest,digest,workDir:db,budget};
 const targets = [[llvm,'llvm','ll'],[forge,'forge','s']];
 if (c) targets.push([c,'c','c']);
-for (const [label,ext] of Object.entries({rust:'s',rs:'o',cranelift:'o',java:'java',net:'cs'})) {
+for (const [label,ext] of Object.entries({rust:'s',rs:'o',cranelift:'o',java:'java',net:'cs',gcc:'c',zig:'zig',qbe:'ssa',mlir:'mlir'})) {
   const dir=process.env['ATTO_SESSION_'+label.toUpperCase()];
   if (dir) targets.push([resolve(dir),label,ext]);
 }
@@ -71,7 +71,18 @@ function compile([dir,label,ext],source,scenario) {
   if (ext==='java' || ext==='cs') {
     run('/bin/sh',[join(dir,'native-deps/link.sh'),emit,program,llvm]);
   } else {
-    if (ext==='ll') run(process.env.LLC||'llc',['-filetype=obj','-relocation-model=pic','-o',obj,emit]);
+    if (ext==='ll' || ext==='mlir') {
+      const ir=ext==='ll' ? emit : stem+'.ll';
+      if (ext==='mlir') run(process.env.MLIR_TRANSLATE||'mlir-translate',['--mlir-to-llvmir',emit,'-o',ir]);
+      run(process.env.LLC||'llc',['-filetype=obj','-relocation-model=pic','-o',obj,ir]);
+    } else if (ext==='ssa') {
+      run(process.env.QBE||'qbe',['-o',stem+'.s',emit]);
+      run(cc,['-c','-o',obj,stem+'.s']);
+    } else if (ext==='zig') {
+      run(process.env.ZIG||'zig',['build-obj','-O','ReleaseSmall','-fPIC','-femit-bin='+obj,emit]);
+    } else if (label==='gcc') {
+      run(process.env.GCC||'gcc',['-std=c11','-O2','-fPIC','-Wall','-Wextra','-Werror','-c','-o',obj,emit]);
+    }
     else if (ext!=='o') run(cc,['-c','-o',obj,emit]);
     run(cc,[obj,join(tmp,'launch.o'),'-o',program]);
   }

@@ -82,3 +82,23 @@ checks that tenant mode, wrong package, wrong symbol, a different well-formed
 digest and noncanonical length fail before that manager starts. A positive
 control checks the marker itself. All these attempts use empty input so a
 short payload cannot accidentally satisfy the denial assertion.
+
+## Additional hosted compilers
+
+Build the optional host drivers following the GCC, Zig, QBE and MLIR
+repository READMEs. Each checkout must have a driver executable at its
+root. Use the same trusted checker object built with ATTO_SESSION_LIBRARY.
+Enable any subset before running check.mjs.
+
+```sh
+export ATTO_SESSION_GCC="$GCC_REPO" ATTO_SESSION_ZIG="$ZIG_REPO"
+export ATTO_SESSION_QBE="$QBE_REPO" ATTO_SESSION_MLIR="$MLIR_REPO"
+```
+
+GCC compiles emitted C11. Zig builds a PIC object from generated Zig.
+QBE lowers textual SSA to assembly. MLIR translates its LLVM dialect to
+LLVM IR before llc. Override GCC, ZIG, QBE, MLIR_TRANSLATE and LLC for
+nonstandard executable names. These compiler paths share the same ownership
+checker. They exercise distinct code generation pipelines. The opt-in
+profile does not qualify embedded targets, general source compilation,
+libgccjit, custom MLIR dialects or GPU execution.

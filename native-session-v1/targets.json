@@ -27,7 +27,7 @@
   {
     "repository": "atto-source.gcc",
     "baseline": "3b0d226a59d9c94b16ad4cb228be6ef14fa387b4",
-    "adapter": null
+    "adapter": "gcc-c11"
   },
   {
     "repository": "atto-source.haskell",
@@ -67,7 +67,7 @@
   {
     "repository": "atto-source.mlir",
     "baseline": "d6710f61a58cef8f25bd139afa92c3eb6125e2c2",
-    "adapter": null
+    "adapter": "mlir-llvm-dialect"
   },
   {
     "repository": "atto-source.net",
@@ -82,7 +82,7 @@
   {
     "repository": "atto-source.qbe",
     "baseline": "842fa488123f7497d761c9d3e789879846226040",
-    "adapter": null
+    "adapter": "qbe-ssa"
   },
   {
     "repository": "atto-source.realtime",
@@ -107,6 +107,6 @@
   {
     "repository": "atto-source.zig",
     "baseline": "8c9f81b4c17bc9edab508280ab09b1ed211f6117",
-    "adapter": null
+    "adapter": "zig-object"
   }
 ]
