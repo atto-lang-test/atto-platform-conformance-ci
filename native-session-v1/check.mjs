@@ -22,7 +22,7 @@ const grant = {profile:'regular',package:pkg,symbol,signature:'archive-session-v
   mode:'project',manager,helper,store,manifest,digest,workDir:db,budget};
 const targets = [[llvm,'llvm','ll'],[forge,'forge','s']];
 if (c) targets.push([c,'c','c']);
-for (const [label,ext] of Object.entries({rust:'s',rs:'o',cranelift:'o',java:'java',net:'cs',gcc:'c',zig:'zig',qbe:'ssa',mlir:'mlir'})) {
+for (const [label,ext] of Object.entries({rust:'s',rs:'o',cranelift:'o',java:'java',net:'cs',gcc:'c',zig:'zig',qbe:'ssa',mlir:'mlir',haskell:'ll',ocaml:'ssa',lean:'ll'})) {
   const dir=process.env['ATTO_SESSION_'+label.toUpperCase()];
   if (dir) targets.push([resolve(dir),label,ext]);
 }

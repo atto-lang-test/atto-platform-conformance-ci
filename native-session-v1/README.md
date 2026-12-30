@@ -102,3 +102,37 @@ nonstandard executable names. These compiler paths share the same ownership
 checker. They exercise distinct code generation pipelines. The opt-in
 profile does not qualify embedded targets, general source compilation,
 libgccjit, custom MLIR dialects or GPU execution.
+
+### Haskell and OCaml
+
+Build the separate host drivers using each repository's native-deps/README.md.
+Use the same trusted checker object and launcher. Enable the corresponding
+paths with ATTO_SESSION_HASKELL and ATTO_SESSION_OCAML. Haskell emits LLVM
+IR, while OCaml emits QBE SSA. These optional paths leave the ordinary
+compiler stubs unchanged.
+
+## Restricted profile checks
+
+Run the following separately from hosted execution. Use a Linux x86-64
+Mini checkout with driver pointing at the built atto-mini executable.
+
+```sh
+node deny.mjs "$HDL" "$REALTIME" "$MINI"
+```
+
+The test first requires real output from a supported scalar program on
+each CLI. It checks a leading native import, an archive session and a
+trailing import. Each must fail with a compiler diagnostic and leave no
+artifact. This measures rejection in HDL strict, realtime strict and
+Mini emit-object only. It neither establishes a tenant runtime nor counts
+as positive hosted coverage. Wasmtime validates binary modules separately
+in its raw precompile admission tests. The family-wide execution gate
+remains strict even when negative controls pass.
+
+### Lean
+
+Set ATTO_SESSION_LEAN to the atto-source.lean checkout with the pinned
+Lean executable on PATH and ATTO_SESSION_CHECKER set as above. The host
+emitter runs under lean --run and produces LLVM IR. The suite compiles the
+IR to a separate native guest before executing it. This is execution
+evidence only. No formal proof or self-hosted compiler is implied.
