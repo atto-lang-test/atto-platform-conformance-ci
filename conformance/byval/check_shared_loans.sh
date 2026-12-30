@@ -47,6 +47,9 @@ reject() {
 for op in 'take! p' 'mut p' 'share! p' 'absent'; do
     reject E_BYVAL_ORIGIN "s/pick(1, p, p)/pick(1, p, $op)/"
 done
+reject E_BYVAL_ORIGIN 's/return pick(flag, borrow! q, p)/return pick(flag, take! q, p)/'
+reject E_BYVAL_ORIGIN 's/+ read_x(q)/+ read_x(absent)/'
+reject E_BYVAL_ORIGIN 's/+ q.y + read_x/+ absent.y + read_x/'
 reject E_BYVAL_CALLEE 's/return add(p.x, p.y)/return relay(flag, p, q)/'
 reject E_BYVAL_CALLEE 's/return n \* n/return square(n)/'
 reject E_BYVAL_CALLEE 's/return distance_squared(p)/return missing(p)/'
@@ -63,7 +66,8 @@ with (root / "inputs").open("w") as inputs, (root / "expected").open("w") as exp
         a, b = (1 << 63) + i, i * 7
         for flag in (0, 1, (1 << 32) + 1, (1 << 64) - 1):
             print(flag, x, y, a, b, file=inputs)
-            print((a+b if flag == 1 else x+y) + x*x, x+2*y, x*x+y*y, 2*x+5*y, file=expected)
+            print((a+b if flag == 1 else x+y) + x*x, x+2*y, x*x+y*y, 2*x+5*y,
+                  x+y if flag == 1 else a+b, a+2*b+(b if flag == 1 else y), file=expected)
 PY
 cat > "$tmp/peer.c" <<'C'
 #include <stdint.h>
@@ -72,6 +76,8 @@ cat > "$tmp/peer.c" <<'C'
 typedef uint64_t U;
 typedef struct { U x,y; } Point;
 extern U atto_pair_relay(U,Point,Point);
+extern U atto_pair_reverse(U,Point,Point);
+extern U atto_pair_mixed(U,Point,Point);
 extern U atto_pair_alias_read(Point);
 extern U atto_pair_calculate(Point);
 extern U atto_pair_weighted(U,Point);
@@ -80,9 +86,10 @@ int main(void) {
     Point p,q;
     while (scanf("%" SCNu64 " %" SCNu64 " %" SCNu64 " %" SCNu64 " %" SCNu64,
                  &flag,&p.x,&p.y,&q.x,&q.y)==5)
-        printf("%" PRIu64 " %" PRIu64 " %" PRIu64 " %" PRIu64 "\n",
+        printf("%" PRIu64 " %" PRIu64 " %" PRIu64 " %" PRIu64 " %" PRIu64 " %" PRIu64 "\n",
                atto_pair_relay(flag,p,q),atto_pair_alias_read(p),
-               atto_pair_calculate(p),atto_pair_weighted(5,p));
+               atto_pair_calculate(p),atto_pair_weighted(5,p),
+               atto_pair_reverse(flag,p,q),atto_pair_mixed(flag,p,q));
     return !feof(stdin);
 }
 C
@@ -97,7 +104,9 @@ public class Peer {
             System.out.println(Long.toUnsignedString(AttoPair.atto_pair_relay(v[0],x,y,v[3],v[4])) + " " +
                 Long.toUnsignedString(AttoPair.atto_pair_alias_read(x,y)) + " " +
                 Long.toUnsignedString(AttoPair.atto_pair_calculate(x,y)) + " " +
-                Long.toUnsignedString(AttoPair.atto_pair_weighted(5,x,y)));
+                Long.toUnsignedString(AttoPair.atto_pair_weighted(5,x,y)) + " " +
+                Long.toUnsignedString(AttoPair.atto_pair_reverse(v[0],x,y,v[3],v[4])) + " " +
+                Long.toUnsignedString(AttoPair.atto_pair_mixed(v[0],x,y,v[3],v[4])));
         }
     }
 }
@@ -112,4 +121,4 @@ java -Xint -cp "$tmp" Peer < "$tmp/inputs" > "$tmp/jvm"
 cmp "$tmp/expected" "$tmp/jvm"
 java -cp "$tmp" Peer < "$tmp/inputs" > "$tmp/jit"
 cmp "$tmp/expected" "$tmp/jit"
-echo "PASS LLVM and JVM: 1024 vectors x 4 results per execution mode, 9 rejected calls per compiler"
+echo "PASS LLVM and JVM: 1024 vectors x 6 results per execution mode, 12 rejected calls per compiler"
