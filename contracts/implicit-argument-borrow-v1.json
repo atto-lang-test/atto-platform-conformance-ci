@@ -350,6 +350,13 @@
       "path": "fixtures/implicit-borrow/fail/filter_after_transfer.atto",
       "expected_error": "E_MOVED",
       "proof": "Reject reading the original owner after the consuming call, even if it was first borrowed by a filter."
+    },
+    {
+      "id": "IB_F_29",
+      "kind": "fail",
+      "path": "fixtures/implicit-borrow/fail/readonly_child_field_write.atto",
+      "expected_error": "E_MUTABILITY",
+      "proof": "A writable parent parameter cannot authorize writes through an unqualified let field. Enforce the referent rule independently of returned-view liveness."
     }
   ],
   "backend_status": {
