@@ -286,7 +286,9 @@ credit. Relative to the Java base pin, the .atto-only ratios moved from
 28.47% to 31.10% core, 13.40% to 15.06% alloc, 35.59% to 35.54% std, and
 29.08% to 29.70% overall. Local JVM execution used the Truffle fallback
 interpreter because the installed JVMCI/Polyglot versions differed; optimized
-JIT and Native Image execution remain outstanding.
+JIT and Native Image execution remain outstanding. Java origin [CI run
+52690163356](https://github.com/atto-lang/atto-source.java/actions/runs/52690163356)
+completed with zero jobs scheduled.
 
 The shared core arena padding candidate in
 [common-source #572](https://github.com/atto-lang/atto-common-source/pull/572)
@@ -299,9 +301,10 @@ helper, so its local variant uses the candidate body with SHA-256
 That variant is excluded from shared-byte credit until the candidate lands.
 The same candidate wrapped in a module has SHA-256
 `c472fde2c33e6abcd43d62709e1825bb1a1bb22ff13a2669413cf28b3252df5c`.
-Its compatible 13-case arena fixture returned 42 through both local LLVM
-native execution and .NET CIL; the Rust registry guest and 352-case
-differential exercise the exact candidate body. The shared host reference
+Its compatible 13-case arena fixture returned 42 through local LLVM native
+execution, .NET CIL and the Java launcher using the exact wrapped candidate
+through a relative import; the Rust registry guest and 352-case differential
+exercise the exact candidate body. The shared host reference
 checks all 63 positive power-of-two alignments against widened signed
 arithmetic. These results do not confer physical allocator authority.
 
