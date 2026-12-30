@@ -379,6 +379,27 @@
       "path": "fixtures/implicit-borrow/fail/take_to_read_formal.atto",
       "expected_error": "E_BORROW",
       "proof": "Reject before emission. A take! operand cannot make a read parameter consuming."
+    },
+    {
+      "id": "IB_P_22",
+      "kind": "pass",
+      "path": "fixtures/implicit-borrow/pass/named_lexical_effect_order.atto",
+      "expected_exit": 42,
+      "proof": "Evaluate second first, recording 2, then first, recording 20. Bind slots after evaluation so the guest returns 42. Formal-order evaluation would return 2."
+    },
+    {
+      "id": "IB_F_31",
+      "kind": "fail",
+      "path": "fixtures/implicit-borrow/fail/named_take_then_read.atto",
+      "expected_error": "E_MOVED",
+      "proof": "The earlier take! moves the owner before the later implicit read. Diagnose use after move in source order and emit no artifact."
+    },
+    {
+      "id": "IB_F_32",
+      "kind": "fail",
+      "path": "fixtures/implicit-borrow/fail/named_read_then_take.atto",
+      "expected_error": "E_BORROW",
+      "proof": "The earlier read must remain live through later argument evaluation. Reject the transfer while the loan is active and emit no artifact."
     }
   ],
   "backend_status": {
