@@ -34,4 +34,5 @@ static unsigned oracle(unsigned g,unsigned local,unsigned handlers,unsigned star
 int main(void){uint64_t cases=0,mutants=0;for(unsigned g=0;g<512;g++)for(unsigned l=0;l<64;l++)for(unsigned h=0;h<64;h++){
  unsigned actual[N],first[N];iterate(g,l,h,actual,first);
  for(unsigned i=0;i<N;i++){unsigned expected=oracle(g,l,h,i);if(actual[i]!=expected)return 1;++cases;mutants+=first[i]!=expected;}
- }if(!mutants)return 2;printf("graphs=512 assignments=4096 routine_checks=%llu one_round_mutant=%llu\n",(unsigned long long)cases,(unsigned long long)mutants);return 0;}
+ }
+ if(!mutants)return 2;printf("graphs=512 assignments=4096 routine_checks=%llu one_round_mutant=%llu\n",(unsigned long long)cases,(unsigned long long)mutants);return 0;}
