@@ -136,3 +136,26 @@ Lean executable on PATH and ATTO_SESSION_CHECKER set as above. The host
 emitter runs under lean --run and produces LLVM IR. The suite compiles the
 IR to a separate native guest before executing it. This is execution
 evidence only. No formal proof or self-hosted compiler is implied.
+
+### Atto Stage 0 and CompCert
+
+Build each optional driver using its native-deps README. Set
+ATTO_SESSION_ATTO to the Atto checkout for a bootstrapped Atto-written
+emitter. The report marks this path under bootstrap. GCC compiles the
+guest C. The checker and bootstrap compiler are external to Atto.
+
+Choose one CompCert repository mode per run.
+
+* ATTO_SESSION_COMPCERT_PREVIEW points to the checkout for a GCC test of
+  the emitted C. Its rows count toward database checks only. The repository
+  remains in notExecuted and appears in emitterOnly.
+* ATTO_SESSION_COMPCERT points to the checkout for external compilation.
+  Set CCOMP to the absolute path of an independently approved ccomp and
+  CCOMP_SHA256 to its expected lowercase SHA-256. Use an immutable trusted
+  installation and build environment. The harness checks the executable
+  and version banner, compiles each guest with ccomp and links with CC.
+  The report records compiler identity after execution. These checks do
+  not certify the installation or extend any compiler guarantees to the
+  host runtime.
+
+Neither mode allows native execution in tenant profiles.

@@ -2,7 +2,7 @@
   {
     "repository": "atto-source.atto",
     "baseline": "784adb1acf24d98dfb3276f29e3f4bdd59e57c43",
-    "adapter": null
+    "adapter": "stage0-atto-c"
   },
   {
     "repository": "atto-source.c",
@@ -12,7 +12,7 @@
   {
     "repository": "atto-source.compcert",
     "baseline": "d7df63c0efe9bff73ba05bbe08c19cc8ac42b3da",
-    "adapter": null
+    "adapter": "external-ccomp"
   },
   {
     "repository": "atto-source.cranelift",
