@@ -48,7 +48,7 @@ Next run the unmodified compiler after actor lowering is implemented. Require ac
 
 ## Supervised profile follow-up
 
-The historical parser inputs above omit a supervisor. Preserve them for reproduction. The separate `fixtures/supervised-actor-v1` cases use explicit supervision and the opt-in compiler path at atto-lang/atto-source.cranelift commit a5824aec8f52d2f44777cd2be04e5a098ace1d0d. The adapter receives an absolute source path. It must report exactly the program output on stdout and lifecycle events on stderr. Rejections exit 1 with a diagnostic and no actor events or output.
+The historical parser inputs above omit a supervisor. Preserve them for reproduction. The separate `fixtures/supervised-actor-v1` cases use explicit supervision and the opt-in compiler path at atto-lang/atto-source.cranelift commit 62d3bb789ec3c43dc7d30c2de3831bd8623c0e4d. The adapter receives an absolute source path. It must report exactly the program output on stdout and lifecycle events on stderr. Rejections exit 1 with a diagnostic and no actor events or output.
 
 Run from the conformance checkout with CRANELIFT set to the absolute compiler checkout.
 
@@ -62,11 +62,13 @@ ACTOR_BACKEND=cranelift ATTO_COMPILER="$CRANELIFT/target/debug/orescranelift" sh
 
 | Path | Supervised profile evidence | Production guest |
 | --- | --- | --- |
-| Rust host receive | 3 native executions and 2 expected rejections passed locally | NOT_EXECUTED |
-| LLVM 17 receive linked with the Rust host | 3 native executions and 2 expected rejections passed locally | NOT_EXECUTED |
-| Cranelift compiler bundle | Isolated scalar parser accepted both generated functions. The complete CLI and object path still require a successful build and execution. | NOT_EXECUTED |
+| Rust host receive | 5 native executions and 5 expected rejections passed locally | NOT_EXECUTED |
+| LLVM 17 receive linked with the Rust host | 5 native executions and 5 expected rejections passed locally | NOT_EXECUTED |
+| Cranelift compiler bundle | Earlier isolated frontend checks covered the two single-stage functions. The complete CLI and object path still require a successful build and execution. | NOT_EXECUTED |
 
-The two local paths share a parser and lifecycle host. Each ordinary and serial run of the compiler repository's test.sh also passed 51 host tests including direct SHARED and ISOLATED mail delivery after unrelated tenant revocation, sibling heap separation within a tenant and denial of unqualified untrusted admission. The fixture driver alone does not prove these properties. No result qualifies a TenantVM sandbox or general actor lowering.
+The two local paths share a parser and lifecycle host. Each ordinary, serial and sibling run of the compiler repository's test.sh also passed 52 host tests including direct SHARED and ISOLATED mail delivery after unrelated tenant revocation, sibling heap separation within a tenant and denial of unqualified untrusted admission. The fixture driver alone does not prove these properties. No result qualifies a TenantVM sandbox or general actor lowering.
+
+The sibling fixture starts two supervised children of the same type. The main routine copies a scalar reply from the first into the second mailbox. Both stages add 7 to give 42 from 28. A serial variant adds 9 twice to produce 46. The harness also rejects an unsupervised second actor, a forward reference to a future reply and an overflow at the second stage. These cases execute in dependency order. The separate host test retires the first actor after the second has accepted the message and checks the copied value remains readable.
 
 ## Independent host admission cases
 

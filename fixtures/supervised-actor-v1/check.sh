@@ -8,7 +8,11 @@ trap 'rm -rf "$tmp"' EXIT
 positive() {
     timeout 90 "$1" "$2" > "$tmp/out" 2> "$tmp/events" || { cat "$tmp/events" >&2; exit 1; }
     printf '%s' "$3" | cmp - "$tmp/out"
-    printf 'ready %s\nsent\noutput\ndone\n' "$4" | cmp - "$tmp/events"
+    if [ "${5:-1}" = 2 ]; then
+        printf 'ready %s\nready %s\nsent\nsent\noutput\ndone\ndone\n' "$4" "$4" | cmp - "$tmp/events"
+    else
+        printf 'ready %s\nsent\noutput\ndone\n' "$4" | cmp - "$tmp/events"
+    fi
 }
 negative() {
     rc=0
@@ -26,4 +30,13 @@ sed 's/ under workers//' "$root/ordinary.atto" > "$tmp/orphan.atto"
 negative "$1" "$tmp/orphan.atto" E_SUPERVISOR_REQUIRED
 sed 's/41/9223372036854775807/' "$root/serial.atto" > "$tmp/overflow.atto"
 negative "$1" "$tmp/overflow.atto" E_OVERFLOW
-echo 'Supervised lifecycle profile passed (3 execution cases and 2 expected rejections)'
+positive "$1" "$root/siblings.atto" 42 Concurrent 2
+sed 's/define actor/define serial actor/;s/+ 7/+ 9/' "$root/siblings.atto" > "$tmp/chain.atto"
+positive "$1" "$tmp/chain.atto" 46 Serial 2
+sed 's/ with { supervisor = workers; }//' "$root/siblings.atto" > "$tmp/missing.atto"
+negative "$1" "$tmp/missing.atto" E_SUPERVISOR_REQUIRED
+sed 's/second.send(intermediate.value)/second.send(result.value)/' "$root/siblings.atto" > "$tmp/forward.atto"
+negative "$1" "$tmp/forward.atto" E_REPLY_BINDING
+sed 's/28/9223372036854775800/' "$root/siblings.atto" > "$tmp/late.atto"
+negative "$1" "$tmp/late.atto" E_OVERFLOW
+echo 'Supervised lifecycle profile passed (5 execution cases and 5 expected rejections)'
