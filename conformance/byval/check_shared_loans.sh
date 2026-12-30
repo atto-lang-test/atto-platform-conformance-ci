@@ -221,3 +221,69 @@ javac -proc:none -d "$dir" "$dir/AttoPair.java" "$dir/Mixed.java"
 java -Xint -cp "$dir" Mixed
 java -cp "$dir" Mixed
 echo "PASS nested i64/u64 on LLVM and JVM, 5 results per mode, 6 type rejections per compiler"
+
+source_file=$(dirname "$0")/mixed_width.atto
+reject E_BYVAL_LAYOUT 's/u32 count;/u64 count;/'
+reject E_BYVAL_LAYOUT 's/u64 stamp;/u64 stamp; u32 tail;/'
+reject E_BYVAL_LAYOUT 's/u64 stamp;/u32 stamp;/'
+reject E_BYVAL_TYPE 's/return p.stamp/return p.reading.count/'
+reject E_BYVAL_TYPE 's/return read_count(p)/return read_stamp(p)/'
+reject E_BYVAL_TYPE 's/p.reading.delta + q.reading.delta/p.reading.delta + q.reading.count/'
+# Swap the two halves and move them behind the stamp. Then extend to
+# three eightbytes, forcing all aggregate operands to the native stack.
+for shape in low high stack; do
+    dir="$tmp/$shape"
+    mkdir "$dir"
+    python3 - "$source_file" "$shape" "$dir" <<'PY'
+from pathlib import Path
+import sys
+source, shape, root = Path(sys.argv[1]).read_text(), sys.argv[2], Path(sys.argv[3])
+fields = ['delta', 'count', 'stamp']
+types = dict(delta='int32_t', count='uint32_t', stamp='uint64_t', extra='uint64_t')
+if shape != 'low':
+    source = source.replace('i32 delta;\n    u32 count;', 'u32 count;\n    i32 delta;')
+    source = source.replace('Reading reading;\n    u64 stamp;', 'u64 stamp;\n    Reading reading;')
+    fields = ['stamp', 'count', 'delta']
+if shape == 'stack':
+    source = source.replace('Reading reading;', 'Reading reading; u64 extra;')
+    fields.append('extra')
+(root / 'input.atto').write_text(source)
+c = ['#include <stdint.h>', 'typedef struct { ' + ' '.join(types[f] + ' ' + f + ';' for f in fields) + ' } Sample;',
+     'extern int32_t atto_pair_read_delta(Sample);',
+     'extern uint32_t atto_pair_read_count(Sample);',
+     'extern uint64_t atto_pair_read_stamp(Sample);',
+     'extern uint32_t atto_pair_choose_count(uint64_t,Sample,Sample);',
+     'extern uint32_t atto_pair_stacked(uint64_t,uint64_t,uint64_t,uint64_t,uint64_t,Sample);',
+     'int main(void) {']
+j = ['class Check { public static void main(String[] args) {']
+def literal(value, bits):
+    if value >= (1 << (bits-1)):
+        value -= 1 << bits
+    return str(value) + ('L' if bits == 64 else '')
+for i, delta in enumerate([-2**31, -1, 0, 1, 2**31-1]):
+    values = dict(delta=delta, count=2**32-1-i, stamp=2**63+71+i, extra=13)
+    args = ','.join(literal(values[f], 64 if f in ('stamp','extra') else 32) for f in fields)
+    zero = ','.join('0' for f in fields)
+    c.append('Sample p%d={%s};' % (i, ','.join(str(values[f])+('ULL' if f!='delta' else '') for f in fields)))
+    for name, prefix, field in [('read_delta','','delta'),('read_count','','count'),
+            ('read_stamp','','stamp'),('stacked','1,2,3,4,5,','count'),('choose_count','1,','count')]:
+        fn = 'atto_pair_' + name
+        cp = '(Sample){0},' if name == 'choose_count' else ''
+        jp = zero + ',' if name == 'choose_count' else ''
+        c.append(f'if ({fn}({prefix}{cp}p{i}) != p{i}.{field}) return {i+1};')
+        expected = literal(values[field],64 if field=='stamp' else 32)
+        j.append(f'if (AttoPair.{fn}({prefix}{jp}{args}) != {expected}) throw new AssertionError({i});')
+(root / 'peer.c').write_text('\n'.join(c + ['return 0; }']))
+(root / 'Check.java').write_text('\n'.join(j + ['} }']))
+PY
+    "$cli" --target=x86_64-unknown-linux-gnu "$dir/input.atto" > "$dir/input.ll"
+    java -cp "$tmp" Compile "$dir/input.atto" "$dir/AttoPair.java"
+    for opt in 0 2; do
+        clang -O"$opt" -fno-lto "$dir/input.ll" "$dir/peer.c" -o "$dir/peer"
+        "$dir/peer"
+    done
+    javac -proc:none -d "$dir" "$dir/AttoPair.java" "$dir/Check.java"
+    java -Xint -cp "$dir" Check
+    java -cp "$dir" Check
+    echo "PASS mixed width $shape: 25 observations in each of four modes"
+done
