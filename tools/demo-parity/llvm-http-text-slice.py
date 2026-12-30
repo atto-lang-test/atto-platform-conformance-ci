@@ -3,13 +3,16 @@
 import argparse
 import concurrent.futures
 import hashlib
+import importlib.util
 import http.client
 import json
 import os
+import platform
 from pathlib import Path
 import selectors
 import signal
 import subprocess
+import sys
 import time
 
 RUNTIME_OBJECTS = (
@@ -127,17 +130,82 @@ def execute(binary, output, carriers):
             if process.returncode != 0 or errors:
                 raise RuntimeError((process.returncode, errors))
             metrics = json.loads(stdout.strip())
-            if (count != 200 or metrics['accepted'] != count or metrics['completed'] != count
-                    or metrics['response_await_ready'] != count or metrics['response_await_failed']
-                    or metrics['transport_errors'] or metrics['guest_scheduler_completed'] != 2 * count
-                    or metrics['scheduler_carriers'] != carriers or metrics['pending_io_watches']
-                    or metrics['pending_timers'] or metrics['isolated_domains'] or metrics['isolated_carriers']
-                    or metrics['transport_io_turns'] <= 0 or metrics['transport_control_turns'] <= 0
-                    or metrics['scheduler_completed'] != metrics['guest_scheduler_completed']
-                        + metrics['transport_io_turns'] + metrics['transport_control_turns'] + metrics['transport_timer_turns']):
-                raise AssertionError(metrics)
+            if count != 200:
+                raise AssertionError(count)
+            validate_metrics(metrics, count, carriers)
             return count, metrics
         finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+
+
+
+def validate_metrics(metrics, count, carriers):
+    if (metrics['accepted'] != count or metrics['completed'] != count
+            or metrics['response_await_ready'] != count or metrics['response_await_failed']
+            or metrics['transport_errors'] or metrics['guest_scheduler_completed'] != 2 * count
+            or metrics['scheduler_carriers'] != carriers or metrics['pending_io_watches']
+            or metrics['pending_timers'] or metrics['isolated_domains'] or metrics['isolated_carriers']
+            or metrics['transport_io_turns'] <= 0 or metrics['transport_control_turns'] <= 0
+            or metrics['scheduler_completed'] != metrics['guest_scheduler_completed']
+                + metrics['transport_io_turns'] + metrics['transport_control_turns'] + metrics['transport_timer_turns']):
+        raise AssertionError(metrics)
+
+
+def benchmark(binary, output, spin, carriers, load_client, clients, actors, warmup, seconds):
+    # Reuse Spin's process-resource sampler for server CPU, RSS and OS threads.
+    # The Rust client is a separate process; parent Python samples aren't client metrics.
+    spec = importlib.util.spec_from_file_location('spin_resources', spin / 'scripts/process_resources.py')
+    resources = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(resources)
+    with (output / 'benchmark.stderr.log').open('w+') as server_log:
+        command = [str(binary), '0', str(actors), str(carriers)]
+        started = time.monotonic()
+        process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=server_log, text=True)
+        sampler = None
+        try:
+            port = listener(process)
+            startup_seconds = time.monotonic() - started
+            sampler = resources.ProcessSampler(process.pid)
+            sampler.start()
+            client_command = [str(load_client), str(port), str(clients), str(warmup), str(seconds),
+                              str(output / 'benchmark-latency.csv')]
+            result = subprocess.run(client_command, capture_output=True, text=True, check=True,
+                                    timeout=warmup + seconds + 40)
+            if result.stderr:
+                raise RuntimeError(result.stderr)
+            sample = sampler.finish()
+            sampler = None
+            measurement = json.loads(result.stdout)
+            count = measurement['warmup_requests'] + measurement['requests_started_in_window']
+            if (measurement['clients'] != clients or measurement['warmup_seconds'] != warmup
+                    or measurement['measurement_seconds'] != seconds or measurement['failures']
+                    or measurement['retries'] or measurement['completed_in_window'] <= 0
+                    or measurement['completed_in_window'] > measurement['requests_started_in_window']):
+                raise AssertionError(measurement)
+            process.send_signal(signal.SIGTERM)
+            stdout, _ = process.communicate(timeout=20)
+            server_log.seek(0)
+            if process.returncode != 0 or server_log.read():
+                raise RuntimeError('benchmark server failed during drain')
+            metrics = json.loads(stdout.strip())
+            validate_metrics(metrics, count, carriers)
+            if metrics['actors_used'] != actors or metrics['peak_connections'] > clients:
+                raise AssertionError(metrics)
+            return {'scope': 'PARTIAL shared native transport and compiled Spin HTTP text actor',
+                    'workload': 'POST /any-path with three-byte body, one persistent connection per client',
+                    'platform': platform.platform(), 'machine': platform.machine(),
+                    'server_command': command, 'client_command': client_command,
+                    'client_sha256': digest(load_client), 'startup_seconds': startup_seconds,
+                    'carriers': carriers, 'actors': actors, 'measurement': measurement, 'metrics': metrics,
+                    'resource_sampling': {'source': sample['sampling_source'], 'host': sample['host'],
+                                          'server': sample['summary']['server']},
+                    'latency_samples_sha256': digest(output / 'benchmark-latency.csv')}
+        finally:
+            if sampler:
+                sampler.finish()
             if process.poll() is None:
                 process.kill()
                 process.wait()
@@ -153,10 +221,19 @@ def main():
     parser.add_argument('--carriers', type=int, choices=range(1, 65), default=4)
     parser.add_argument('--clang', default='clang')
     parser.add_argument('--cxx', default='clang++')
+    parser.add_argument('--benchmark-client', type=Path, help='optional compiled Rust http-text-load client')
+    parser.add_argument('--benchmark-clients', type=int, choices=range(1, 1025), default=100)
+    parser.add_argument('--benchmark-actors', type=int, choices=range(1, 1025), default=100)
+    parser.add_argument('--benchmark-warmup', type=int, default=10)
+    parser.add_argument('--benchmark-seconds', type=int, default=30)
     args = parser.parse_args()
     spin, llvm, compiler, output = (p.resolve() for p in (args.spin, args.llvm, args.compiler, args.output))
     cranelift = args.cranelift.resolve() if args.cranelift else None
     backend = 'cranelift' if cranelift else 'llvm'
+    benchmark_client = args.benchmark_client.resolve() if args.benchmark_client else None
+    if args.benchmark_warmup < 0 or args.benchmark_seconds < 1:
+        parser.error('invalid benchmark durations')
+    benchmark_hash = digest(benchmark_client) if benchmark_client else None
     roots = [spin, llvm] + ([cranelift] if cranelift else [])
     if any(output.is_relative_to(root) for root in roots):
         raise ValueError('output must be outside the source checkouts')
@@ -166,6 +243,13 @@ def main():
     output.mkdir(parents=True, exist_ok=False)
     binary, ir, obj = build(spin, llvm, compiler, args.clang, args.cxx, output, backend)
     count, metrics = execute(binary, output, args.carriers)
+    performance = None
+    if benchmark_client:
+        performance = benchmark(binary, output, spin, args.carriers, benchmark_client,
+                                args.benchmark_clients, args.benchmark_actors,
+                                args.benchmark_warmup, args.benchmark_seconds)
+        if digest(benchmark_client) != benchmark_hash:
+            raise RuntimeError('benchmark client changed during verification')
     if (identity(spin) != spin_identity or identity(llvm) != llvm_identity or digest(compiler) != compiler_hash
             or (cranelift and identity(cranelift) != cranelift_identity)):
         raise RuntimeError('source or compiler changed during verification')
@@ -177,6 +261,8 @@ def main():
               'import_sha256': digest(spin / 'src/http_text.atto'),
               'ir_sha256': digest(ir) if ir else None, 'object_sha256': digest(obj), 'binary_sha256': digest(binary),
               'checks': count, 'requested_carriers': args.carriers, 'metrics': metrics, 'result': 'PASS'}
+    if performance:
+        result['performance'] = performance
     (output / 'receipt.json').write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps(result, indent=2))
 
