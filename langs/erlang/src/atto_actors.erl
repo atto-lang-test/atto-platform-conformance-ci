@@ -12,7 +12,7 @@
 -compile({no_auto_import, [spawn/4]}).
 
 -export([new/0, new/2, close/1, protocol/1, spawn/4, spawn/5, spawn/6, upgrade/4,
-         ask/4, ask_poll/2, ask_cancel/2, call/4, encode_value/1, decode_value/1,
+         ask/4, ask_poll/2, ask_cancel/1, ask_cancel/2, call/4, encode_value/1, decode_value/1,
          is_start/1, is_stop/1,
          send/4, send_raw/4, stop/2, state/2, run_once/1, run/1, recv/1, controls/1,
          stats/1, abi_json/2, encode/2, decode/2,
@@ -178,6 +178,10 @@ ask_poll(#{actors := A}, #{sys := S, id := Id, actor := To}) ->
         E -> check(E, ask_poll)
     end.
 
+%% The two-argument API verifies the issuing runtime before cancellation.
+ask_cancel(#{sys := S}, #{sys := S} = Ask) -> ask_cancel(Ask);
+ask_cancel(_, _) -> erlang:error(badarg).
+
 ask_cancel(#{sys := S, id := Id}) -> check(atto_actors_nif:ask_cancel(S, Id), ask_cancel).
 
 %% ask/4 then run turns in this process until it settles: {{Type, Value}, Rt}.
@@ -269,6 +273,7 @@ reply(#{sys := S, t := T, protocol := #{sends := Snd}}, Type, Value) ->
     Kind = maps:get(iolist_to_binary(Type), Snd, undefined),
     check(atto_actors_nif:turn_reply(S, T, Type, encode(Kind, Value)), {turn_reply, Type}).
 
+off(T, Field) when is_atom(Field) -> off(T, atom_to_binary(Field, utf8));
 off(#{protocol := #{fields := F}}, Field) -> maps:get(iolist_to_binary(Field), F).
 get_i64(T = #{sys := S, t := Tid}, F) -> check(atto_actors_nif:heap_get(S, Tid, off(T, F), 0), heap_get_i64).
 set_i64(T = #{sys := S, t := Tid}, F, V) -> check(atto_actors_nif:heap_set(S, Tid, off(T, F), 0, V), heap_set_i64).

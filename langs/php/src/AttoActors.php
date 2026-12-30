@@ -21,7 +21,8 @@ final class AttoException extends \RuntimeException
 {
     public function __construct(public readonly int $status, string $what)
     {
-        parent::__construct($what . ': ' . \FFI::string(Native::ffi()->atto_status_name($status)));
+        $name = Native::ffi()->atto_status_name($status);
+        parent::__construct($what . ': ' . (is_string($name) ? $name : \FFI::string($name)));
     }
 }
 
