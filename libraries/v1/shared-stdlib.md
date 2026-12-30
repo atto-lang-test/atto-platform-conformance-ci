@@ -205,6 +205,7 @@ lock update. Its exact ownership ratio is unavailable at that commit.
 | --- | --- | --- |
 | [Rust #1926](https://github.com/atto-lang/atto-source.rs/pull/1926) | `a72fe2049cf98d5419637104859b2adef4aa8ce6` / `7f7873e6c1335ca4865c9870df53016860aa4761` | 19/19 compiled library cases, 56 arena assertions, 352 differential Wasm cases, wrong-oracle rejection. 43 pins; core 56.56%, alloc 60.83%, std 64.55%. |
 | [.NET #1247](https://github.com/atto-lang/atto-source.net/pull/1247) | `9afa6c4029efe958d60e1f25273d38d138ace2d4` / `3915f323444eb03701eeda63b5589bdf46e297aa` | 141/141 managed suite entries, 10 executed library guests, seven denials, seven explicit unsupported. 42 pins; core 54.78%, alloc 39.07%, std 66.97%. |
+| [LLVM #2620](https://github.com/atto-lang/atto-source.llvm/pull/2620) | `3f4d09edfa263b8ceb335fd3ac03c42319cc352c` / `d796996aabe9dd3d371879a9b0ca767647bcf449` | 32/32 native library cases; 64 borrow model vectors and seven mutations. Restored valid audit with 56 profiled units, of which 52 are shared files; core 38.54%, alloc 18.86%, std 70.49%. |
 | [Common #475](https://github.com/atto-lang/atto-common-source/pull/475) | `3377f476b7b41bb252b0b924bd9d44e5e68bdd32` / `eacd46d760acc981225366ea23f37d64bf9b2073` | 16 profile and 42 source/layer tests; native LLVM fixture returned 42 across all 16 cases, including floors 4, 8 and 16. Candidate source compiled by relative import. |
 
 The Rust and .NET drafts both pin common-source commit
@@ -217,8 +218,39 @@ ordinary registered module. Each verifies the embedded SHA-256
 `b3d763362d91f304ab37bca7de2957741bb1c644fcc358129e3517afe15688f8`,
 which matches the LLVM wrapper. Scalar range and capacity calculations
 leave ownership and allocation enforcement to the compiler and runtime.
-Hosted exact-head test results for the three drafts were pending at this
-snapshot.
+The LLVM draft retains a declared local numeric variant. An attempted
+full pin refresh rejected general nonliteral scalar update arrows in
+the native frontend. Explicit source revisions and variant hashes maintain
+the ownership audit while that compiler capability is expanded.
+
+The prospective capacity-growth module and a .NET floor-16 delegation
+wrapper also compiled through the .NET source module compiler on the same
+head as the .NET draft. Both CIL guests returned 42 and witnessed capacity
+source SHA-256
+`93810d2d85783622093b87edfb0bdc75079cfbfb1b17ab18a48acd509b7f5609`.
+The production allocator wrappers depend on a landed common-source pin.
+
+### Hosted public common-source recovery
+
+[Origin run 52682014373](https://github.com/atto-lang/atto-common-source/actions/runs/52682014373)
+completed with zero allocated jobs. After a successful
+[source-free carrier probe](https://github.com/networking-components-test/atto-ci/actions/runs/52683947929),
+the public common-source Git tree was copied through connector Git objects
+and every one of 2,607 blob paths, modes and hashes was independently compared.
+The verified private carrier (repository ID `1459025812`) ran its own local
+checkout of carrier commit `54ab3e72959b010a87c57bfb08cf5534c75e4a7b`,
+carrier root tree `2f0fa9c4dfe206b668a2e752b28cfc64d1191ccb` and source subtree
+`eacd46d760acc981225366ea23f37d64bf9b2073`.
+
+[Hosted job 163047978836](https://github.com/networking-components-test/atto-ci/actions/runs/52685027031/job/163047978836)
+ran eleven successful steps on runner `1000000550`. Its locally materialized
+synthetic source commit `6c16170e98305e33c4f565a92e5e773ab6c9b310` had the
+original exact root tree. It passed 42 source/layer tests, 4 endian tests,
+16 backend-profile tests, 38 immutable-pin/tool tests, Clippy and formatting,
+five profile emissions, two UTF-8 arithmetic SMT checks and one native C++
+allocator host test. The carrier job qualifies those commands on the exact
+source tree. Origin required checks are outstanding and compiler draft hosted
+checks remain unexecuted.
 
 ## Default-branch inventory
 
