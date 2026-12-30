@@ -17,7 +17,7 @@
   {
     "repository": "atto-source.cranelift",
     "baseline": "69c2fd99dc4335ed3f9ac4d61998388ad112889d",
-    "adapter": null
+    "adapter": "cranelift-elf"
   },
   {
     "repository": "atto-source.forge",
@@ -42,7 +42,7 @@
   {
     "repository": "atto-source.java",
     "baseline": "75f38178685783974251639c22e2aa8343b86b36",
-    "adapter": null
+    "adapter": "jdk-ffm"
   },
   {
     "repository": "atto-source.js",
@@ -72,7 +72,7 @@
   {
     "repository": "atto-source.net",
     "baseline": "55b18d17674d5441d084494986fbec3e0dae7b5b",
-    "adapter": null
+    "adapter": "nativeaot"
   },
   {
     "repository": "atto-source.ocaml",
@@ -92,12 +92,12 @@
   {
     "repository": "atto-source.rs",
     "baseline": "540e330628d01f4d53778ca4083d5650c95c3889",
-    "adapter": null
+    "adapter": "oresc-elf"
   },
   {
     "repository": "atto-source.rust",
     "baseline": "11248119e57b05eeb42ffde44a474c0602d68868",
-    "adapter": null
+    "adapter": "attoc-rust-sysv"
   },
   {
     "repository": "atto-source.wasmtime",

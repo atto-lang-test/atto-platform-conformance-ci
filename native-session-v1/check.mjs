@@ -22,8 +22,12 @@ const grant = {profile:'regular',package:pkg,symbol,signature:'archive-session-v
   mode:'project',manager,helper,store,manifest,digest,workDir:db,budget};
 const targets = [[llvm,'llvm','ll'],[forge,'forge','s']];
 if (c) targets.push([c,'c','c']);
+for (const [label,ext] of Object.entries({rust:'s',rs:'o',cranelift:'o',java:'java',net:'cs'})) {
+  const dir=process.env['ATTO_SESSION_'+label.toUpperCase()];
+  if (dir) targets.push([resolve(dir),label,ext]);
+}
 const cc = process.env.CC || 'cc';
-function run(bin,args,input,deny=false,cwd=tmp) {
+function run(bin,args,input,deny=false,cwd=tmp,raw=false) {
   const r = spawnSync(bin,args,{cwd,input,timeout:180000,maxBuffer:4000000});
   if (r.error) throw r.error;
   assert.equal(r.signal,null);
@@ -31,7 +35,7 @@ function run(bin,args,input,deny=false,cwd=tmp) {
     assert.ok(r.status>0,bin+' unexpectedly accepted '+args.join(' '));
     assert.equal(r.stdout.length,0);
   } else assert.equal(r.status,0,bin+' '+args.join(' ')+' '+r.stderr);
-  return r.stdout.toString();
+  return raw ? r.stdout : r.stdout.toString();
 }
 const prefix='import store from "native:archive_store"; pub fnc main(Bytes payload): int { const NativeHandle<store.Archive> db = store.open_blocking(); ';
 const append='const int row = db.append_blocking(payload); ';
@@ -51,21 +55,35 @@ const invalid = [
   guest.replaceAll('payload','susp'),guest.replace('archive_store','other'),
   prefix+Array.from({length:65},(_,i)=>append.replace('row','r'+i)).join('')+'return r0; }'
 ];
-function compile([dir,label,ext],source) {
-  const driver=join(dir,'driver'), emit=join(tmp,label+'.'+ext), obj=join(tmp,label+'.o');
+function compile([dir,label,ext],source,scenario) {
+  const driver=join(dir,'driver'), stem=join(tmp,label+'-'+scenario);
+  const emit=stem+'.'+ext, obj=stem+'.o';
   const args=['--native-session-v1','regular',pkg,symbol,digest,file];
-  for (const bad of invalid) {
+  if (!scenario) for (const bad of invalid) {
     writeFileSync(file,bad);
     run(driver,args,undefined,true);
   }
   writeFileSync(file,source);
   for (const [index,value] of [[1,'tenant'],[2,'bad'],[3,'bad'],[4,'bad']])
     run(driver,args.with(index,value),undefined,true);
-  writeFileSync(emit,run(driver,args));
-  if (ext==='ll') run(process.env.LLC||'llc',['-filetype=obj','-relocation-model=pic','-o',obj,emit]);
-  else run(cc,['-c','-o',obj,emit]);
-  const program=join(tmp,label);
-  run(cc,[obj,join(tmp,'launch.o'),'-o',program]);
+  writeFileSync(emit,run(driver,args,undefined,false,tmp,true));
+  const program=stem;
+  if (ext==='java' || ext==='cs') {
+    run('/bin/sh',[join(dir,'native-deps/link.sh'),emit,program,llvm]);
+  } else {
+    if (ext==='ll') run(process.env.LLC||'llc',['-filetype=obj','-relocation-model=pic','-o',obj,emit]);
+    else if (ext!=='o') run(cc,['-c','-o',obj,emit]);
+    run(cc,[obj,join(tmp,'launch.o'),'-o',program]);
+  }
+  // A denial is too late if the launcher already contacted the manager.
+  // Use a valid empty input so a framing error cannot mask a grant failure.
+  const sentinel=join(tmp,'probe'), marker=join(db,'manager-started');
+  const wrong=(digest[0]==='0'?'1':'0')+digest.slice(1);
+  const host=['regular',pkg,symbol,digest,sentinel,manifest,helper,store,'0'];
+  for (const [index,value] of [[0,'tenant'],[1,'other'],[2,'other'],[3,wrong],[8,'00']]) {
+    run(program,host.with(index,value),Buffer.alloc(0),true,db);
+    assert(!existsSync(marker),label+' contacted manager for denied field '+index);
+  }
   return (input,deny=false,profile='regular',length=input.length) =>
     run(program,[profile,pkg,symbol,digest,manager,manifest,helper,store,String(length)],input,deny,db);
 }
@@ -117,6 +135,11 @@ int main(){std::string s,p; while(std::getline(std::cin,s))
 }
 try {
   for (const dir of [db,store]) mkdirSync(dir,{mode:0o700});
+  const probe=join(tmp,'probe');
+  writeFileSync(probe,'#!/bin/sh\n: > manager-started\nexit 1\n',{mode:0o700});
+  run(probe,[],undefined,true,db);
+  assert(existsSync(join(db,'manager-started')));
+  rmSync(join(db,'manager-started'));
   differential();
   run(cc,['-std=c17','-Wall','-Wextra','-Werror','-c',join(llvm,'native-deps/launch.c'),'-o','launch.o']);
   const base='schema_version="1"\n[project]\nroot="."\nname="test"\nversion="1"\n[entrypoints]\nmain="main.atto"\n';
@@ -128,7 +151,7 @@ try {
   assert.throws(()=>compileNativeNodeMain(guest,{...grant,profile:'tenant'}),/DENIED/);
   let rows=0;
   for(const source of [guest,again,prefix+append+'db.close(); return row; }']) {
-    const programs=targets.map(target=>compile(target,source));
+    const programs=targets.map(target=>compile(target,source,rows));
     const node=compileNativeNodeMain(source,grant);
     for(const invoke of programs) {
       invoke(Buffer.alloc(0),true,'tenant',1);
@@ -163,7 +186,7 @@ const inventory=JSON.parse(readFileSync(new URL('./targets.json',import.meta.url
 const measured=new Set(['atto-source.js',...targets.map(t=>'atto-source.'+t[1])]);
 const names=new Set(inventory.map(t=>t.repository));
 assert.equal(names.size,inventory.length);
-for (const name of measured) assert(names.has(name));
+for (const name of measured) assert(inventory.find(t=>t.repository===name)?.adapter);
 const pending=inventory.filter(t=>!measured.has(t.repository)).map(t=>t.repository);
 console.log(JSON.stringify({profile:'archive-session-v1',executed:[...measured],notExecuted:pending}));
 if (process.env.ATTO_REQUIRE_ALL==='1' && pending.length) process.exitCode=1;
