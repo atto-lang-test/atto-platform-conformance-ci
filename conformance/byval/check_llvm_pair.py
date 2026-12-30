@@ -138,6 +138,66 @@ int main(void) {
             print(row["id"], "PASS", f"native O{level}, C caller")
 
 
+def check_live_loans(compiler, folder, cases):
+    # The second argument is evaluated while the first read is still live.
+    # Rejection here proves the closed profile's access ceiling, not general
+    # borrow-checker behavior for a callee with a writable second formal.
+    formals = ("Point q", "rebind Point q", "byval Point q",
+               "rebind byval Point q", "byval borrow! Point q")
+    probes = {
+        0: ("later_read", "p", "allow"),
+        1: ("later_write", "mut p", "reject"),
+        2: ("later_take", "take! p", "reject"),
+        5: ("reuse_after_return", "borrow! p", "allow"),
+    }
+    for group, formal in enumerate(formals):
+        for index, (operation, argument, expected) in probes.items():
+            row = cases[f"BV-{76 + group * 6 + index:03}"]
+            if (row["group"] != "loan" or row["expect"] != expected or
+                    row["input"] != {"formal": formal, "op": operation}):
+                raise SystemExit(f"{row['id']}: unexpected loan case")
+            source = folder / (row["id"] + ".atto")
+            reuse = operation == "reuse_after_return"
+            tail = " + p.y" if reuse else ""
+            source.write_text("define struct Point as u64 x; u64 y; end\n"
+                              f"fnc read({formal}, Point other): u64 {{ return q.x; }}\n"
+                              "fnc probe(byval Point p): u64 { "
+                              f"return read(p, {argument}){tail}; }}\n", encoding="utf-8")
+            ir = folder / (row["id"] + ".ll")
+            for flags in (["--check"], ["--target=x86_64-unknown-linux-gnu"]):
+                result = subprocess.run([compiler, *flags, str(source)], capture_output=True,
+                                        text=True, timeout=15)
+                if expected == "reject":
+                    valid = (result.returncode == 1 and not result.stdout and
+                             "E_BYVAL_ORIGIN: expected live read loan for second argument"
+                             in result.stderr)
+                elif flags == ["--check"]:
+                    valid = result.returncode == 0 and not result.stdout
+                else:
+                    body = result.stdout.partition("define i64 @atto_pair_probe(")[2]
+                    call = "call i64 @atto_pair_read(i64 %x, i64 %y, i64 %x, i64 %y)"
+                    valid = result.returncode == 0 and body.count(call) == 1
+                    ir.write_text(result.stdout, encoding="utf-8")
+                if not valid:
+                    raise SystemExit(f"{row['id']} {flags}: {result.stderr[:400]}")
+            if expected == "reject":
+                print(row["id"], "PASS", "second argument access rejection")
+                continue
+            peer = folder / "loan.c"
+            peer.write_text("#include <stdint.h>\n"
+                            "typedef struct { uint64_t x,y; } Point;\n"
+                            "extern uint64_t atto_pair_probe(Point);\n"
+                            "int main(void) { Point p={4,9}; "
+                            f"return atto_pair_probe(p)!={13 if reuse else 4}"
+                            " || p.x!=4 || p.y!=9; }\n", encoding="utf-8")
+            for level in (0, 2):
+                binary = folder / f"{row['id']}-O{level}"
+                subprocess.run(["clang", "-fno-lto", f"-O{level}", str(ir), str(peer),
+                                "-o", str(binary)], check=True, timeout=45)
+                subprocess.run([str(binary)], check=True, timeout=15)
+            print(row["id"], "PASS", "same-root read loan, native O0/O2")
+
+
 def main(compiler):
     registry = Path(__file__).resolve().parents[1] / "byval-direct-v1.json"
     data = json.loads(registry.read_text(encoding="utf-8"))
@@ -227,7 +287,7 @@ def main(compiler):
         check_layouts(compiler, Path(folder), cases)
         check_unsupported_targets(compiler, Path(folder), cases, prefix)
         check_native(compiler, Path(folder), cases)
-    print("108 LLVM Pair probes including 16 native C-peer observations. "
+    print("128 LLVM Pair probes including 10 native loan and 16 optimization cases. "
           "Resource semantics, unsupported ABI classification and formatter remain unverified.")
 
 
