@@ -38,6 +38,24 @@ class RawCheckoutPreflightTests(unittest.TestCase):
             timeout=5,
         )
 
+    def test_large_checkout_still_checks_the_last_blob(self):
+        for i in range(2001):
+            (self.root / f"file{i:04}.txt").write_text("small")
+        (self.root / "large").write_bytes(b"x" * (9 * 1024 * 1024))
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "growth")
+        self.expected = git(self.root, "rev-parse", "HEAD")
+        self.assertEqual(self.run_checker().returncode, 0)
+        (self.root / "tracked.txt").write_text("changed")
+        self.assertNotEqual(self.run_checker().returncode, 0)
+
+    def test_oversized_blob_denied(self):
+        with (self.root / "oversize").open("wb") as f:
+            f.truncate(16 * 1024 * 1024 + 1)
+        git(self.root, "add", ".")
+        git(self.root, "commit", "-qm", "oversize")
+        self.assertNotEqual(self.run_checker(git(self.root, "rev-parse", "HEAD")).returncode, 0)
+
     def test_clean_checkout(self):
         self.assertEqual(self.run_checker().returncode, 0)
 
@@ -55,7 +73,7 @@ class RawCheckoutPreflightTests(unittest.TestCase):
 
     def test_file_count_boundary(self):
         # tracked.txt already accounts for one entry.
-        for i in range(12_287):
+        for i in range(16_383):
             (self.root / f"entry-{i}").touch()
         self.check_snapshot()
         (self.root / "one-more").touch()
@@ -64,7 +82,7 @@ class RawCheckoutPreflightTests(unittest.TestCase):
     def test_individual_byte_boundary(self):
         path = self.root / "largest.bin"
         with path.open("wb") as stream:
-            stream.truncate(14 * 1024 * 1024)
+            stream.truncate(16 * 1024 * 1024)
         self.check_snapshot()
         with path.open("ab") as stream:
             stream.write(b"x")
@@ -75,7 +93,7 @@ class RawCheckoutPreflightTests(unittest.TestCase):
         # Identical blobs at separate paths each consume checkout space.
         for i in range(16):
             with (self.root / f"part-{i}.bin").open("wb") as stream:
-                stream.truncate(10 * 1024 * 1024)
+                stream.truncate(12 * 1024 * 1024)
         self.check_snapshot()
         (self.root / "one-more").write_bytes(b"x")
         self.check_snapshot("raw checkout exceeds byte budget")
