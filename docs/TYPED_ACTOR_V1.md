@@ -145,7 +145,7 @@ reference-oracle test establishes **source identity only**.
 Backend progress remains capability-specific:
 - **Rust/Wasm compiler:** [atto-source.rs #216](https://github.com/atto-lang/atto-source.rs/pull/216) adds bounded typed actor header/receiver checks but does not implement all 15 cases or complete supervisor control routing.
 - **JavaScript trusted-host subset:** [atto-source.js #31](https://github.com/atto-lang/atto-source.js/pull/31) proposes an executable `receives int` header matching its *existing* concrete `ActorMail<int>` route. This is not an independent browser Wasm compiler or proof of forged-CONTROL isolation.
-- **Wasm adapter:** `atto-source.wasm` integrates the compiler/artifact path rather than supplying an independently equivalent second compiler.
+- **Wasm adapter:** `atto-runtime.wasm` integrates the compiler/artifact path rather than supplying an independently equivalent second compiler.
 - **Self-hosting, .NET, HDL, realtime and other native backends** retain independent proof obligations and cannot be promoted from another backend's host tests.
 
 To run only the Rust source validation **inside this repository**:
@@ -295,7 +295,7 @@ does NOT establish any source-compiled `.atto` actor send, supervisor
 CONTROL guest message, real Worker identity security or NativeAOT parity.
 
 The Wasm host-side [terminal CONTROL hardening PR #54]
-(https://github.com/atto-lang/atto-source.wasm/pull/54) snapshots exact own
+(https://github.com/atto-lang/atto-runtime.wasm/pull/54) snapshots exact own
 property descriptors and eliminates re-reading hostile records after
 validation, while requiring a physically bound Worker identity and
 generation-fenced terminal handling. That is host transport groundwork,
@@ -306,3 +306,35 @@ artifacts, negative no-artifact outcomes, real multi-tenant Worker execution
 and an authenticated supervisor CONTROL observation that cannot be emitted
 by application DATA or an untrusted actor. Missing/zero-step CI remains
 `NOT_EXECUTED`; keep draft and do not merge on source-only tests.
+
+
+## Stateful ADT CONTROL regression oracle (proposed, not guest evidence)
+
+The existing CONTROL Rust gate now also models a bounded DATA queue,
+one running turn, an independent pending terminal notice, single
+dispatch, and restart with reused numerical turn IDs. Its persistent
+ledger keys settlement by generation and turn. New regression targets:
+
+- a legitimate application variant named Panic may be admitted as DATA;
+  a different nominal family is denied (the older ACTOR-TYPED-10 target
+  must be interpreted as denying CONTROL promotion, not rejecting a valid
+  application string purely because of its spelling);
+- a full queue cannot suppress genuine host panic; the running turn
+  fails and queued turns are discarded once;
+- foreign or unauthenticated notices, duplicate dispatch, stale completion
+  and old-generation panic do not mutate the replacement actor;
+- one million bounded action sequences of length six check rejection
+  atomicity, immutable terminal dispositions and queue/ledger consistency.
+
+The model uses a boolean to represent the result of an independent host
+authority check. This is NOT a runtime security mechanism or a guest
+payload flag. It is a finite source/reference oracle, not a concurrency
+proof, actual worker lifecycle test or compiled Atto guest run.
+The existing exact-head Rust workflow exercises the new tests in the
+same source file; guest statuses remain NOT_EXECUTED.
+
+The additional depth-twelve structural state exploration targets two full
+restarts, foreign and unauthenticated notices, stale sends/dispatches,
+and independently specified positive admission expectations (deny-all
+must fail). Equal states are deduplicated at each depth. Execution of
+this Rust test remains pending; no guest or scheduler proof is claimed.
