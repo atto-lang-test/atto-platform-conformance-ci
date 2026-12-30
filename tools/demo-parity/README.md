@@ -29,14 +29,15 @@ Exit zero requires all four PASSED_SUITE outcomes. Each requires a successful fu
 
 ## LLVM HTTP text actor slice
 
-The integrated LLVM candidate `219f4bc0a1892d666ed79b0bcf4d190656af3482` can execute the actual Spin `verification/http_text_actor.atto` against the existing native HTTP fixture transport. This is a separate partial result. The recorded compiler revision with Spin `86a03a1b676bcd08cebfd0358314e9e65a44a195` executed 200 exact responses, 200 successful response awaits and 400 scheduler completions, with zero transport errors. The full matrix still requires the complete Spin application plus all server tests.
+The integrated LLVM candidate `0c32151d6b02348285f5fe5476faf3350babadb4` executes the actual Spin `verification/http_text_actor.atto` using the native HTTP transport on the scheduler's existing carriers. Spin `521de8e0330362d67f305d75124eaa5c46fa49be` executed 200 exact responses at each of one and four carriers, with 200 successful response awaits, 400 guest turns, zero transport errors and no pending I/O watches at shutdown. This is a separate partial result. The full matrix still requires the complete Spin application plus all server tests.
 
 ```sh
 python3 -B tools/demo-parity/llvm-http-text-slice.py \
   --spin /absolute/atto-spin \
   --llvm /absolute/atto-source.llvm \
   --compiler /absolute/atto-source.llvm/build/oreslang-llvmc \
+  --carriers 1 \
   --output /tmp/spin-llvm-http-text-receipt
 ```
 
-The runner uses clean source checkouts, the supplied compiler binary and the LLVM fixture transport. It compiles the original Spin actor, links its native object and tests 200 actual HTTP requests with 50 concurrent clients. Empty, Unicode/NUL and 8 KiB payloads must echo byte for byte, all response continuations must complete, and shutdown must report zero transport errors. The receipt captures both source trees and the compiler, guest, imported module, IR, object and executable digests. Use a fresh output directory. A successful receipt records `PARTIAL` and does not satisfy a full Spin matrix cell. Verify compiler build provenance independently.
+The runner uses clean source checkouts, the supplied compiler binary and the LLVM fixture transport. It compiles the original Spin actor, links its native object and tests 200 actual HTTP requests with 50 concurrent clients. Empty, Unicode/NUL and 8 KiB payloads must echo byte for byte, all response continuations must complete, the requested carrier count and the guest/transport turn accounting must agree, and shutdown must report zero transport errors and no pending socket watches. The receipt captures both source trees and the compiler, guest, imported module, IR, object and executable digests. Use a fresh output directory. A successful receipt records `PARTIAL` and does not satisfy a full Spin matrix cell. Verify compiler build provenance independently.

@@ -102,9 +102,9 @@ def build(spin, llvm, compiler, clang, cxx, output):
     return binary, ir, obj
 
 
-def execute(binary, output):
+def execute(binary, output, carriers):
     with (output / 'guest.stderr.log').open('w+') as log:
-        process = subprocess.Popen([str(binary), '0', '16', '4'], stdout=subprocess.PIPE, stderr=log, text=True)
+        process = subprocess.Popen([str(binary), '0', '16', str(carriers)], stdout=subprocess.PIPE, stderr=log, text=True)
         try:
             port = listener(process)
             with concurrent.futures.ThreadPoolExecutor(max_workers=50) as clients:
@@ -118,7 +118,11 @@ def execute(binary, output):
             metrics = json.loads(stdout.strip())
             if (count != 200 or metrics['accepted'] != count or metrics['completed'] != count
                     or metrics['response_await_ready'] != count or metrics['response_await_failed']
-                    or metrics['transport_errors'] or metrics['scheduler_completed'] != 2 * count):
+                    or metrics['transport_errors'] or metrics['guest_scheduler_completed'] != 2 * count
+                    or metrics['scheduler_carriers'] != carriers or metrics['pending_io_watches']
+                    or metrics['transport_io_turns'] <= 0 or metrics['transport_control_turns'] <= 0
+                    or metrics['scheduler_completed'] != metrics['guest_scheduler_completed']
+                        + metrics['transport_io_turns'] + metrics['transport_control_turns']):
                 raise AssertionError(metrics)
             return count, metrics
         finally:
@@ -133,6 +137,7 @@ def main():
     parser.add_argument('--llvm', type=Path, required=True)
     parser.add_argument('--compiler', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True, help='a new directory outside both checkouts')
+    parser.add_argument('--carriers', type=int, choices=range(1, 65), default=4)
     parser.add_argument('--clang', default='clang')
     parser.add_argument('--cxx', default='clang++')
     args = parser.parse_args()
@@ -143,7 +148,7 @@ def main():
     compiler_hash = digest(compiler)
     output.mkdir(parents=True, exist_ok=False)
     binary, ir, obj = build(spin, llvm, compiler, args.clang, args.cxx, output)
-    count, metrics = execute(binary, output)
+    count, metrics = execute(binary, output, args.carriers)
     if identity(spin) != spin_identity or identity(llvm) != llvm_identity or digest(compiler) != compiler_hash:
         raise RuntimeError('source or compiler changed during verification')
     result = {'status': 'PARTIAL', 'slice': 'Spin verification/http_text_actor.atto',
@@ -151,7 +156,7 @@ def main():
               'source_sha256': digest(spin / 'verification/http_text_actor.atto'),
               'import_sha256': digest(spin / 'src/http_text.atto'),
               'ir_sha256': digest(ir), 'object_sha256': digest(obj), 'binary_sha256': digest(binary),
-              'checks': count, 'metrics': metrics, 'result': 'PASS'}
+              'checks': count, 'requested_carriers': args.carriers, 'metrics': metrics, 'result': 'PASS'}
     (output / 'receipt.json').write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps(result, indent=2))
 
