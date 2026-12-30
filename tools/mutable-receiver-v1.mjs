@@ -52,8 +52,11 @@ for(const [name,source,expected] of [
         assert.equal(result.status,0,result.stderr);
         const mod=new WebAssembly.Module(fs.readFileSync(output));
         assert.deepEqual(WebAssembly.Module.imports(mod),[]);
-        const {main}=new WebAssembly.Instance(mod,{}).exports;
-        if(expected==='overflow') assert.throws(main,WebAssembly.RuntimeError);
+        const {main,panic_code}=new WebAssembly.Instance(mod,{}).exports;
+        if(expected==='overflow') {
+          assert.throws(main,WebAssembly.RuntimeError);
+          assert.equal(panic_code.value,1);
+        }
         else assert.equal(main(),expected);
       }
     }finally{fs.rmSync(dir,{recursive:true,force:true});}
