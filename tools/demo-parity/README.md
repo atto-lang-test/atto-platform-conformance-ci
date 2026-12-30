@@ -1,6 +1,6 @@
 # Spin server matrix
 
-Run on a POSIX host with Git, Node 22+, Python 3, Bash, GNU timeout and curl and loopback networking with port 8080 free. Use a clean Spin checkout with its committed router and telemetry submodules initialized. The runner records the actual checkout revision. Current Spin candidate is `1cb29e358a81ffed2d0cdd529e4e0c3f137c4207`. Run only trusted, reviewed launchers. Keep config and output outside all checkouts.
+Run on a POSIX host with Git, Node 22+, Python 3, Bash, GNU timeout and curl and loopback networking with port 8080 free. Use a clean Spin checkout with its committed router and telemetry submodules initialized. The runner records the actual checkout revision. Current Spin candidate is `9f8fd28fa5a41b7832d6c8a6b2f5689aef628b8e`. Run only trusted, reviewed launchers. Keep config and output outside all checkouts.
 
 ```sh
 node --test tools/demo-parity/spin-matrix.test.mjs
@@ -29,7 +29,7 @@ Exit zero requires all four PASSED_SUITE outcomes. Each requires a successful fu
 
 ## LLVM HTTP text actor slice
 
-The integrated LLVM candidate `95fa1ba25a0147cfbf9141198eac649840a98e62` can execute the actual Spin `verification/http_text_actor.atto` against the existing native HTTP fixture transport. This is a separate partial result. The full matrix still requires the complete Spin application plus all server tests.
+The integrated LLVM candidate `747a519463afef21ee4d677fd42b818b3b15d767` can execute the actual Spin `verification/http_text_actor.atto` against the existing native HTTP fixture transport. This is a separate partial result. The full matrix still requires the complete Spin application plus all server tests.
 
 ```sh
 python3 -B tools/demo-parity/llvm-http-text-slice.py \
