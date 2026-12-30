@@ -15,11 +15,11 @@ int main() {
             try {
                 switch ((word>>(2*k))&3) {
                 case 0: {
-                    auto next=g.try_enter_receive(p);
+                    auto next=g.try_enter_receive_checked(p);
                     if (next) lease=next; else result="closed";
                     break;
                 }
-                case 1: if (!lease) result="none"; else if (!g.leave_receive(*lease)) result="replay"; break;
+                case 1: if (!lease) result="none"; else g.finish_receive(*lease); break;
                 case 2: g.retire(p); break;
                 case 3: g.release_after_quiescence(p); break;
                 }
