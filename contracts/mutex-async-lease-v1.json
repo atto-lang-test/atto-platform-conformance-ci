@@ -61,6 +61,20 @@
       "guest_artifact": false
     },
     {
+      "id": "reject-guard-cooperate",
+      "kind": "compile_negative",
+      "source": "negative-guard-cooperate.atto",
+      "expected_diagnostic": "E_GUARD_SUSPEND",
+      "guest_artifact": false
+    },
+    {
+      "id": "reject-nested-acquisition",
+      "kind": "compile_negative",
+      "source": "negative-nested-acquisition.atto",
+      "expected_diagnostic": "E_GUARD",
+      "guest_artifact": false
+    },
+    {
       "id": "reject-guard-escape",
       "kind": "compile_negative",
       "source": "negative-guard-escape.atto",
@@ -199,6 +213,36 @@
       "source": "negative-new-nested-without-lock.atto",
       "expected_diagnostic": "E_LOCK_UNSUPPORTED",
       "guest_artifact": false
+    },
+    {
+      "id": "same-frame-reacquire",
+      "kind": "compiled_guest_positive",
+      "source": "same-frame-reacquire.atto",
+      "feature": "mutex",
+      "expected_exit": 42,
+      "expected_stdout": "41\n42\n",
+      "expected_runtime_suspensions": 0,
+      "expected_sequential_acquisitions": 2,
+      "expected_releases": 2
+    },
+    {
+      "id": "immediate-release-before-reacquire",
+      "kind": "runtime_probe",
+      "expected": "Within the same guest frame, first lease is physically settled before the second acquisition is attempted. Observe first release, zero live leases and ready second grant, without GC, scheduler tick or context teardown. Both leases release exactly once; stale first lease cannot release second.",
+      "evidence_required": true,
+      "required_order": [
+        "FIRST_ACQUIRE",
+        "FIRST_RELEASE",
+        "SECOND_ACQUIRE",
+        "SECOND_RELEASE",
+        "GUEST_COMPLETE"
+      ],
+      "fail_if": [
+        "RELEASE_DEFERRED",
+        "SECOND_ACQUIRE_PENDING",
+        "SCHEDULER_TICK_BETWEEN_LEASES",
+        "STALE_RELEASE_ACCEPTED"
+      ]
     }
   ],
   "backend_evidence": {
@@ -214,7 +258,7 @@
       "guest_evidence_url": null,
       "diagnostics_evidence_url": null
     },
-    "atto-source.wasm": {
+    "atto-runtime.wasm": {
       "status": "NOT_EXECUTED",
       "compiler_sha": null,
       "guest_evidence_url": null,
@@ -326,7 +370,7 @@
         "profile": "native_llvm_parser_negative_source_admission",
         "status": "NOT_EXECUTED"
       },
-      "atto-source.wasm": {
+      "atto-runtime.wasm": {
         "pr": 48,
         "profile": "scalar_wasm_bridge_negative_source_admission",
         "status": "NOT_EXECUTED"
