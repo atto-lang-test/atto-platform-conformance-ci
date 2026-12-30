@@ -8,8 +8,8 @@ import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const args=process.argv.slice(2);
-assert.equal(args.length,6,'expected JS C RS RUST FORMAL SPEC checkout roots');
-const [js,c,rs,rust,formal,spec]=args.map(x=>resolve(x));
+assert.ok(args.length===6 || args.length===7,'expected JS C RS RUST FORMAL SPEC [CRANELIFT_EMITTER]');
+const [js,c,rs,rust,formal,spec,cranelift]=args.map(x=>resolve(x));
 const {extract_rir2,transpile_to_worker}=await import(pathToFileURL(join(js,'src/transpile-worker.mjs')));
 const load=code=>import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const {lowerRir2}=await import(pathToFileURL(join(js,'src/rir2-core.mjs')));
@@ -67,7 +67,13 @@ try {
     run('python3',[join(checkers,'check-rust-text.py'),'program','raw']);
     write('kernel.c',run('./emit-c',[],bytes));
     const init=values=>values.map(x=>'UINT64_C('+BigInt(x)+')').join(',');
-    for(const native of [true,false]){
+    const targets=['native.o','kernel.c'];
+    if(cranelift){
+      write('cranelift.o',run(cranelift,[],bytes));
+      targets.push('cranelift.o');
+    }
+    for(const target of targets){
+      const native=target!=='kernel.c';
       const signature=native?'void STEP(uint64_t *);':'int STEP(uint64_t *,size_t);';
       const call=name=>native?name+'(r);':'if(!'+name+'(r,sizeof r/sizeof *r))return 2;';
       write('driver.c',`#include <stdint.h>
@@ -82,9 +88,9 @@ int main(void){
   ${call('rir2_inverse')}
   return memcmp(r,initial,sizeof r)!=0;
 }`);
-      run('cc',['-std=c11','-O2','driver.c',native?'native.o':'kernel.c','-o','driver']);
+      run('cc',['-std=c11','-O2','driver.c',target,'-o','driver']);
       run('./driver',[]);
     }
   }
-  console.log('PASS 4 wire vectors + 1 Atto source, JS/C11/Rust Wasm/Rust x86-64');
+  console.log('PASS 4 wire vectors + 1 Atto source, JS/C11/Rust Wasm/Rust x86-64'+(cranelift?'/Cranelift':''));
 } finally { rmSync(dir,{recursive:true,force:true}); }
