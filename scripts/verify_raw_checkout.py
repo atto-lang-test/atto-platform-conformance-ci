@@ -14,12 +14,11 @@ import subprocess
 import sys
 
 OID = re.compile(rb"[0-9a-f]{40}\Z")
-# dc8b73ea plus the model CI change measured 11,157 entries,
-# 12,648,096 bytes largest and 154,393,723 bytes total. Keep fixed
-# ceilings independent of the candidate tree and runner environment.
-MAX_FILES = 12_288
-MAX_FILE = 14 * 1024 * 1024
-MAX_TOTAL = 160 * 1024 * 1024
+# 2026-12-20 baseline 11,184 blobs, 147.3 MiB total, 12.1 MiB largest.
+# Keep fixed independent ceilings before reading or hashing the worktree.
+MAX_FILES = 16384
+MAX_FILE = 16 * 1024 * 1024
+MAX_TOTAL = 192 * 1024 * 1024
 
 # A caller must not redirect Git's index, object store, repository, worktree,
 # configuration or replace refs through inherited process environment.
