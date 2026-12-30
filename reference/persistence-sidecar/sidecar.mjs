@@ -10,6 +10,7 @@ export class AdmissionError extends Error {
   constructor(code) { super(code); this.name = 'AdmissionError'; this.code = code; }
 }
 const fail = (code) => { throw new AdmissionError(code); };
+const writeOne = result => { if(result.changes!==1)fail('DURABLE_WRITE_SUPPRESSED'); };
 const ident = (s) => typeof s === 'string' && s.length > 0 && s.length <= 128 &&
   s === s.normalize('NFC') &&
   !/[\x00-\x1f\x7f\uD800-\uDFFF]/u.test(s) && Buffer.byteLength(s, 'utf8') <= 128;
@@ -200,11 +201,14 @@ export class BatchPersistenceSidecar {
     return {commandCount:count,commandDigest:h.digest('hex')};
   }
   archiveDigest(tenantId,actor,stateName,version) {
+    return this.#archiveDigestWithTail(tenantId,actor,stateName,version,[]);
+  }
+  #archiveDigestWithTail(tenantId,actor,stateName,version,tail) {
     if(!uint(version)||version>262144)fail('ARCHIVE_LIMIT_EXCEEDED');
     let expected=1,bytes=0;
     const hash=createHash('sha256');
     hash.update(JSON.stringify(['atto.event.archive.v1',tenantId,actor,stateName])+'\n');
-    for(const row of this.readArchive.iterate(tenantId,actor,stateName)) {
+    const append=row=>{
       if(row.version!==expected||row.version>version||!ident(row.op_id)||
          !uint(row.schema_version)||row.schema_version<1||
          !uint(row.bytes)||row.bytes>1048576||row.bytes>16777216-bytes||
@@ -213,8 +217,11 @@ export class BatchPersistenceSidecar {
       bytes+=row.bytes;expected++;
       hash.update(JSON.stringify([row.version,row.schema_version,row.op_id,
         Buffer.from(row.payload).toString('base64')])+'\n');
-    }
-    if(expected!==version+1)fail('CORRUPT_EVENT_ARCHIVE');
+    };
+    for(const row of this.readArchive.iterate(tenantId,actor,stateName))append(row);
+    for(const event of tail)append({version:event.version,schema_version:event.schemaVersion,
+      op_id:event.opId,bytes:event.payload.length,payload:event.payload});
+    if(expected!==version+1)fail('JOURNAL_GAP');
     return hash.digest('hex');
   }
   verifyCheckpointArchive(tenantId,actor,stateName,checkpoint) {
@@ -242,8 +249,9 @@ export class BatchPersistenceSidecar {
     try {
       const old = this.getFence.get(tenantId, actor);
       if (old && epoch < old.epoch) fail('STALE_EPOCH');
-      if (!old) this.db.prepare('INSERT INTO fences VALUES(?,?,?)').run(tenantId, actor, epoch);
-      else if (epoch > old.epoch) this.db.prepare('UPDATE fences SET epoch=? WHERE tenant=? AND actor=?').run(epoch,tenantId,actor);
+      if (!old) writeOne(this.db.prepare('INSERT INTO fences VALUES(?,?,?)').run(tenantId, actor, epoch));
+      else if (epoch > old.epoch) writeOne(this.db.prepare('UPDATE fences SET epoch=? WHERE tenant=? AND actor=?').run(epoch,tenantId,actor));
+      if(this.getFence.get(tenantId,actor)?.epoch!==epoch)fail('DURABLE_WRITE_MISMATCH');
       this.db.exec('COMMIT');
     } catch (e) { this.db.exec('ROLLBACK'); throw e; }
   }
@@ -679,18 +687,23 @@ export class BatchPersistenceSidecar {
             results.push({opId:o,status:'rejected',durable:false,code:'REPLAY_LIMIT_EXCEEDED'});continue;
           }
           for(let i=0;i<e.events.length;i++)
-            this.putEvent.run(t,a,s,version+i+1,e.schemaVersion,o,e.events[i]);
+            writeOne(this.putEvent.run(t,a,s,version+i+1,e.schemaVersion,o,e.events[i]));
           const next=version+e.events.length;
           // Legacy snapshots consume a revision without an original domain event.
           // Never label their truncated history as a verified full event chain.
-          if(!this.getLegacySnapshot.get(t,a,s))
-            this.#chain.append([t,a,s],version,e.events.map((payload,i)=>({version:version+i+1,schemaVersion:e.schemaVersion,opId:o,payload})));
-          this.putHead.run(t,a,s,next);
-          this.putCommand.run(t,a,s,o,e.commandHash,version+1,next,e.events.length,
-            e.eventsDigest,e.resultDigest,e.resultBytes);
-          this.putOutboxBatch.run(t,a,s,o,e.outboxMessages.length,e.outboxDigest);
+          const chain=!this.getLegacySnapshot.get(t,a,s)
+            ?this.#chain.append([t,a,s],version,e.events.map((payload,i)=>({version:version+i+1,schemaVersion:e.schemaVersion,opId:o,payload})))
+            :null;
+          writeOne(this.putHead.run(t,a,s,next));
+          writeOne(this.putCommand.run(t,a,s,o,e.commandHash,version+1,next,e.events.length,
+            e.eventsDigest,e.resultDigest,e.resultBytes));
+          writeOne(this.putOutboxBatch.run(t,a,s,o,e.outboxMessages.length,e.outboxDigest));
           for(let i=0;i<e.outboxMessages.length;i++)
-            this.putOutboxMessage.run(t,a,s,o,i,e.outboxMessages[i]);
+            writeOne(this.putOutboxMessage.run(t,a,s,o,i,e.outboxMessages[i]));
+          if(this.getFence.get(t,a)?.epoch!==e.epoch||this.getHead.get(t,a,s)?.version!==next)fail('DURABLE_WRITE_MISMATCH');
+          const written=this.#commandProof(t,a,s,o,e.commandHash,e);
+          if(!written||written.firstVersion!==version+1||written.version!==next||written.eventCount!==e.events.length||!written.resultBytes.equals(e.resultBytes))fail('DURABLE_WRITE_MISMATCH');
+          if(chain)this.#chain.verify([t,a,s],chain);
           results.push({opId:o,status:'committed',durable:true,duplicate:false,
             firstVersion:version+1,version:next,eventCount:e.events.length,
             resultBytes:Buffer.from(e.resultBytes)});
@@ -833,20 +846,35 @@ export class BatchPersistenceSidecar {
       const loaded=this.#readState(tenantId,actor,stateName);
       if(loaded.version!==expectedVersion)fail('JOURNAL_GAP');
       const index=this.commandIndexDigest(tenantId,actor,stateName,expectedVersion);
-      this.#verifyFullReplay(tenantId,actor,stateName,loaded,replay,payload);
-      this.putCheckpoint.run(tenantId,actor,stateName,expectedVersion,schemaVersion,
+      const verified=this.#verifyFullReplay(tenantId,actor,stateName,loaded,replay,payload);
+      // Compute the expected archive from the verified history BEFORE any writes.
+      // Do not certify the result of a trigger-rewritten copy as its own oracle.
+      const archiveDigest=this.#archiveDigestWithTail(tenantId,actor,stateName,expectedVersion,loaded.events);
+      writeOne(this.putCheckpoint.run(tenantId,actor,stateName,expectedVersion,schemaVersion,
         Buffer.from(payload),checkpoint_hash({tenantId,actor,stateName,
-          version:expectedVersion,schemaVersion,payload}));
-      this.putCheckpointManifest.run(tenantId,actor,stateName,expectedVersion,
-        index.commandCount,index.commandDigest);
+          version:expectedVersion,schemaVersion,payload})));
+      writeOne(this.putCheckpointManifest.run(tenantId,actor,stateName,expectedVersion,
+        index.commandCount,index.commandDigest));
       // Archive and checkpoint publication share the same SQLite transaction.
       // Old checkpoints without an archive manifest fail closed; no silent backfill.
       const archived=this.archiveCheckpointEvents.run(tenantId,actor,stateName,expectedVersion);
       if(archived.changes!==count)fail('JOURNAL_GAP');
-      this.putArchiveManifest.run(tenantId,actor,stateName,expectedVersion,
-        this.archiveDigest(tenantId,actor,stateName,expectedVersion));
+      writeOne(this.putArchiveManifest.run(tenantId,actor,stateName,expectedVersion,archiveDigest));
       const pruned=this.pruneCheckpointEvents.run(tenantId,actor,stateName,expectedVersion);
       if(pruned.changes!==count)fail('JOURNAL_GAP');
+      // Certify the exact published checkpoint, index and archive in this transaction.
+      // No second reducer invocation is necessary.
+      if(this.getFence.get(tenantId,actor)?.epoch!==epoch||
+         this.getHead.get(tenantId,actor,stateName)?.version!==expectedVersion)fail('DURABLE_WRITE_MISMATCH');
+      const published=this.#indexedCheckpoint(tenantId,actor,stateName,expectedVersion);
+      const manifest=this.getCheckpointManifest.get(tenantId,actor,stateName);
+      if(!published||published.version!==expectedVersion||published.schema_version!==schemaVersion||
+         !Buffer.from(published.payload).equals(payload)||
+         manifest.command_count!==index.commandCount||manifest.command_digest!==index.commandDigest||
+         this.getArchiveManifest.get(tenantId,actor,stateName)?.digest!==archiveDigest||
+         this.db.prepare('SELECT 1 FROM events WHERE tenant=? AND actor=? AND state_name=? LIMIT 1').get(tenantId,actor,stateName))
+        fail('DURABLE_WRITE_MISMATCH');
+      this.#chain.verify([tenantId,actor,stateName],verified);
       this.db.exec('COMMIT');
       return {status:'committed',durable:true,duplicate:false,
         version:expectedVersion,prunedEvents:count};

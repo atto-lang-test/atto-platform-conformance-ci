@@ -140,7 +140,7 @@ export function verifyPlatformCapabilityReceipt(receipt, contract) {
 
   if(!Object.hasOwn(e,"exactHead") || e.exactHead!==true) fail("exactHead must be true");
   if(!Object.hasOwn(e,"executedSteps") || !Number.isSafeInteger(e.executedSteps) || e.executedSteps<=0)
-    fail("executedSteps must be a positive integer; zero-step runs are not evidence");
+    fail("executedSteps must be a positive safe integer; zero-step runs are not evidence");
   if(!Object.hasOwn(e,"targetArtifactSha256") || typeof e.targetArtifactSha256!=="string" || !hex64.test(e.targetArtifactSha256))
     fail("targetArtifactSha256 must be 64 lowercase hexadecimal digits");
 
@@ -195,8 +195,11 @@ if(invoked) {
       process.exit(1);
     }
     console.log("platform capability receipt: PASS (SCHEMA_ONLY; NOT_AUTHENTICATED; independent CI/artifact review required)");
-  } catch(error) {
-    console.error(`platform receipt: ${error instanceof Error ? error.message : String(error)}`);
+  } catch {
+    // Raw JSON parser and filesystem exceptions routinely embed absolute
+    // private checkout paths, fragments of input, and untrusted metadata.
+    // CI logs are public to more principals than local runner files.
+    console.error("platform receipt: INVALID_OR_UNREADABLE_JSON_INPUT");
     process.exit(1);
   }
 }
