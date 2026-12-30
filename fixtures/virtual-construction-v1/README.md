@@ -29,6 +29,8 @@ Run [empty-shapes-v1.json](empty-shapes-v1.json) as a separate suite. Eight prog
 
 ## Declaration equivalence
 
+Run [owner-attachments-v1.json](owner-attachments-v1.json) independently. Nine programs return 42 and six require compile-time rejection. Check both constructor headers, an out-of-line method, declarations before the owner, mixed inline and external overloads, and both construction delimiters. Reject unknown owners, incomplete initialization and duplicate signatures even across different declaration forms.
+
 Use this additional program as a separate execution check. Expect 42.
 
 ```atto
