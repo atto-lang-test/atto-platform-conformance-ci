@@ -2,7 +2,26 @@
 
 # atto-platform-conformance
 
+## Guest execution requirements
+
+Every supported Atto deployment requires **full guest AOT**, including development, tests and debugging. OresVM hosts compiled code and owns scheduling, isolation and lifecycle. It must never interpret Atto source, AST, IR or bytecode. Every reachable path must work with JIT disabled. Reject unsupported programs before executable output.
+
+Only optional optimization of existing AOT code and authorized instrumentation of side effects (such as logging and tracing) may use JIT. Never use it for initial compilation, missing targets or recovery. Sealed builds disable JIT entirely. Preserve application effects and cleanup when probes are disabled, refused or removed. Qualify zero guest tracing GC and process zero GC independently.
+
+Test the same image, inputs and scheduler mode with JIT disabled first. Compare application output, errors, required effects, cancellation and cleanup separately from authorized telemetry. Preserve unsupported or unexecuted status when evidence is missing.
+
+
 Cross-platform conformance tests for AttoLang compiler and runtime implementations.
+
+## Real compiler evidence adapter (proposed integration)
+
+A private compiler build can produce a narrow two-fixture JSON smoke report using the companion changes in [Java PR #953](https://github.com/ores-truffle-oreslang/oreslang-source.java/pull/953) and [LLVM PR #383](https://github.com/ores-truffle-oreslang/oreslang-source.llvm/pull/383). This repo adds a **non-promoting** consistency checker:
+
+```sh
+node bin/inspect-real-evidence.mjs /path/to/approved-report.json
+```
+
+See [the real compiler evidence policy](docs/REAL_COMPILER_EVIDENCE.md). The report must come from an independently reviewed real compiler run; the JSON adapter itself cannot authenticate an external run, and **a passing schema check does not demonstrate language correctness or parity**.
 
 ## Naming migration and language authority
 
@@ -26,9 +45,17 @@ The [51-case exact numeric registry](contracts/numeric-semantics-v1.json) and [s
 
 [Ten candidate `.atto` fixtures](fixtures/markers-brands-v1/manifest.json) pin source blobs for nominal and cross-nominal same-brand admission, wrong-brand and missing-marker negatives, anonymous shapes, `structural`/`~` aliases, integer complement and distinct class instances. [Source integrity tests](tests/markers-brands-v1-source.test.mjs) check paired controls, exact bytes and fail-closed evidence labels; run `node --test tests/markers-brands-v1-source.test.mjs`. The syntax remains provisional under [spec #273](https://github.com/atto-lang/atto-spec/pull/273). A compiler that merely rejects the new syntax has not passed a semantic negative. All eleven profiles remain NOT_EXECUTED; no compiler or guest parity is implied.
 
+## Design-pattern guest candidates v1 (NOT_EXECUTED on new backends)
+
+[Manifest](fixtures/design-pattern-guests-v1/manifest.json) pins 51 public playground pattern inputs: 36 from [original browser run 46350788077](https://github.com/atto-lang/atto-lang.github.io/actions/runs/46350788077), eight from [intermediate browser run 46537588661](https://github.com/atto-lang/atto-lang.github.io/actions/runs/46537588661), Closure from [run 46539216806](https://github.com/atto-lang/atto-lang.github.io/actions/runs/46539216806), four partial application/layout fixtures from [run 46541771819](https://github.com/atto-lang/atto-lang.github.io/actions/runs/46541771819), and two exclusive-loan fixtures from [run 46543762173](https://github.com/atto-lang/atto-lang.github.io/actions/runs/46543762173). Each source has a pinned Git blob and receipt group. The source-local integrity test is `node --test tests/design-pattern-guests-v1-source.test.mjs`; it cannot certify new compiler execution. All 12 fresh target profiles (11 repositories, with Rust native/Wasm separate) remain NOT_EXECUTED; native AOT and zero-GC evidence must be independently demonstrated.
+
 ## Purpose
 
 Execute portable language fixtures and record target-specific results.
+
+## Event-sourced actors v1 (PROPOSED / NOT EXECUTED)
+
+The [event-sourced actor registry](contracts/event-sourced-actors-v1.json) defines ES01–ES24 positive/negative targets and starts all ten backend profiles as `NOT_EXECUTED`. The [registry integrity test](tests/event-sourced-actors-v1-registry.test.mjs) checks IDs, controls, status vocabulary and the distinction between durable snapshots, state changefeeds and append-only domain-event journals. Run `node --test tests/event-sourced-actors-v1-registry.test.mjs`. This validates registry structure only; it does not execute an AttoLang compiler, guest, event journal or storage provider. Do not count this test as event-sourcing support.
 
 ## Repository responsibilities
 
@@ -36,9 +63,45 @@ Execute portable language fixtures and record target-specific results.
 - Use test fixtures and reproducible evidence to distinguish proposed behavior from implemented behavior.
 - Record breaking changes, migration notes, and dependencies on other AttoLang components.
 
+## Actor/ActorGroup portable PubSub v1 (proposed)
+
+The [portable in-memory PubSub contract](docs/ACTOR_PUBSUB_PORTABLE_V1.md) includes
+[26 deterministic reference vectors](contracts/v1/actor-pubsub/portable-v1.json)
+and a [five-backend evidence ledger](contracts/v1/actor-pubsub/backend-status.pending.json).
+The source-only Node model and bounded-registry tests run with:
+
+```sh
+node --test tests/actor-pubsub-portable-v1.test.mjs tests/actor-pubsub-evidence-v1.test.mjs tests/actor-pubsub-registry-quota.test.mjs tests/actor-pubsub-payload-graph-limits.test.mjs
+```
+
+These are reference-model tests, **not** proof of AttoLang guest compilation,
+concurrent actor-runtime execution, or cross-backend parity. The incident-hold denial remains in force; private source export is not authorized.
+
 ## Typed std.pattern fragment targets (NOT EXECUTED)
 
 [Typed pattern-fragments v1 registry](contracts/typed-pattern-fragments-v1.json) records 38 prospective cases (16 semantic matches, 22 rejection targets). Every listed backend is NOT_EXECUTED; [Node integrity tests](tests/typed-pattern-fragments-v1-registry.test.mjs) check provenance and case structure only. The canonical proposal is on [atto-spec #59](https://github.com/atto-lang/atto-spec/pull/59). This is not stdlib implementation, compiler parsing, formatter equivalence or compiled guest execution.
+
+## Numeric source parity: actual guest execution
+
+The candidate 26-case Java/LLVM/.NET/LLVM-derived-Wasm source corpus is in
+[numeric-separators-source-v1.json](fixtures/numeric-separators-source-v1.json).
+An opt-in **real native LLVM -> Clang -> guest** verifier checks each exact source
+and prints full signed-i64 values (rather than truncated process exit codes):
+
+    node bin/verify-native-numeric-source.mjs \
+      --compiler=/absolute/pinned/oreslang-llvmc \
+      --compiler-sha256=64_HEX_DIGEST \
+      --clang=/absolute/pinned/clang \
+      --clang-sha256=64_HEX_DIGEST \
+      --clang-resource-dir=/reviewed/canonical/clang/resource/dir \
+      --source-commit=40_HEX_GIT_HEAD \
+      --manifest-sha256=64_HEX_REVIEWED_FIXTURE_HASH
+
+See [native evidence instructions](docs/NATIVE_NUMERIC_EVIDENCE.md).
+Missing tools **fail** (never skip); the caller-declared commit is
+**not** cryptographic compiler provenance, and this does not prove Java,
+.NET or WASM guest execution. Current GitHub Actions zero-step failures
+are not compiler execution results.
 
 The registry also pins **14 exact `.atto` guest source blobs**: two 60-result equivalence fixtures, six additional native-rest successes (0/30/7/1/3/32), one checked-overflow panic (code 1), and five compiler-reject cases. Seven new native-rest files are byte-identical to [Rust #415](https://github.com/atto-lang/atto-source.rs/pull/415) source fixtures. Rust's restricted List<int> guest compiler path is a **candidate only**; its current-head Actions ran zero steps. All backend guest statuses remain **NOT_EXECUTED** and host-only integrity checks do not establish compilation or semantic parity.
 
@@ -65,6 +128,10 @@ node tests/typed-patterns-cross-backend-guests.mjs forge-native
 
 The runner produces a machine-readable receipt **only after all eight compiled guests truly execute**. It will reject a missing or failed fresh compiler build, a prebuilt-compiler override, an unpinned or dirty compiler tree, incorrect output, or failed overflow checks. Hashes attest the just-built compiler executable, not merely the source inputs. Java, LLVM, .NET and the other backend roles have not yet supplied a compatible compiler adapter, and must remain `NOT_EXECUTED`. A passing host-only registry integrity test is **not** this execution proof.
 
+
+## JS backend target inventory (NOT EXECUTED)
+
+The versioned fixture manifest (`fixtures/manifest.json`) and minimal positive/negative `.ores` sources target **six compiler backends** (`java`, `llvm`, `net`, `wasm`, `forge`, `js`); this is a target inventory, not a parity claim. See [docs/JS_BACKEND.md](docs/JS_BACKEND.md) and [docs/SCALAR_INT64_V1.md](docs/SCALAR_INT64_V1.md) for the Java/JS scalar-int64 contract and differential-evidence procedure.
 
 ## Sequence pattern v2 target registry
 
@@ -353,6 +420,14 @@ proof, and do not silently substitute a host-only or source-only canary.
 
 Every listed backend is currently `not_executed`; this does NOT compile Atto sources, produce guest artifacts, or establish unsafe-call support. Cases containing proposed `RawPointer<T>`, native intrinsics and grants require ABI definitions before executable compiler parity can be claimed. The normative contract is [atto-spec unsafe v1](https://github.com/atto-lang/atto-spec/blob/feat/unsafe-block-contract-v1-20261119/language/unsafe-blocks-v1.md).
 
+## Grouped class and struct methods (NOT_EXECUTED)
+
+The [impl registry](contracts/grouped-impl-v1.json) pairs 11 expected successes with 14 rejections. Run each [source](fixtures/grouped-impl-v1/) independently. Check source integrity from the repository root with `sha256sum -c fixtures/grouped-impl-v1/SHA256SUMS`.
+
+Use the mixed class compatibility profile only for the four Counter controls returning 20. Compare explicit, grouped, split and reversed declarations for identical receiver resolution and guest results. Under namespace completion a full class is closed. The distributed class and value struct controls return 42. Compare the struct pair for unchanged layout and absence of identity allocation. Both structural spellings must accept the same public method without a nominal declaration. Check nominal interface and trait admission separately.
+
+[Spec proposal](https://github.com/atto-lang/atto-spec/pull/1090) · [Rust/Wasm subset](https://github.com/atto-lang/atto-source.rs/pull/2323). Prior receiver receipts do not qualify these sources.
+
 ## Interface/trait receiver conformance target matrix
 
 [Unified `implements` receiver conformance v1](contracts/implements-receiver-conformance-v1.json) carries 29 proposed AttoLang source programs covering actor/class/struct implementation, out-of-line `mtd`, inherited/default methods and fail-closed contracts. [Host-only Node test](tests/implements-receiver-conformance-v1.test.mjs) validates the registry. **The 29 portable registry cases remain NOT_EXECUTED.** A separately scoped [executed Rust native compiler → WebAssembly guest receipt](evidence/implements-rs-native-guest-20261119.json) records 42 SHA-matched compiler-crate files, 15 isolated Rust tests, 63 real compiler tests, one compiled guest returning 42n, and three negative no-artifact compilations on [successful private runner #44453297940](https://github.com/usa-acc/atto-ci/actions/runs/44453297940). This is **not** actor/struct guest ABI verification or cross-backend parity. See [atto-spec contract](https://github.com/atto-lang/atto-spec/blob/feat/implements-receiver-contract-v1-20261118/language/implements-receiver-conformance-v1.md).
@@ -416,3 +491,22 @@ This is **not** native AttoLang codec execution or five-backend runtime parity e
 ## New proposed contracts
 
 - [Bitwise operators v1](contracts/bitwise-operators-v1.json) — pinned portable `<<< >>> ashr`, integer bitwise and compound-assignment fixtures; backend execution remains NOT_EXECUTED.
+
+## External actor activation and scale-to-zero (proposed; all backends NOT_EXECUTED)
+
+[Activation conformance registry v1](contracts/actor-external-activation-v1.json) defines 12 cross-backend scenarios for actors whose processes may be absent: enqueue while asleep, atomic check/register, crash before notification, lost/duplicate hints, stale acknowledgements, activation-revision clearing, bounded batches and stop/cancel races. The registry starts all ten backend profiles at `NOT_EXECUTED`; its [integrity test](tests/actor-external-activation-v1-registry.test.mjs) validates evidence metadata only, not compiler or guest support.
+
+Normative proposal: [atto-spec #574](https://github.com/atto-lang/atto-spec/pull/574). Shared mailbox contract: [atto-common-source #284](https://github.com/atto-lang/atto-common-source/pull/284). Bounded activation model: [atto-formal-verification #4](https://github.com/atto-lang/atto-formal-verification/pull/4). A host model or passing registry test cannot be promoted to guest evidence; every backend requires exact-source compiled execution and positive/negative controls.
+
+[Enum semantics v1](docs/ENUM_SEMANTICS_V1.md) defines the closed, nominal case/tag,
+exhaustiveness, payload, zero-GC and actor-wire boundaries. Its
+[14 Git-blob-pinned positive/negative fixtures](contracts/enum-semantics-v1.json)
+cover Java, LLVM, Wasm, .NET and Forge as a **target** inventory.
+The Node fixture-integrity tests do not compile Oreslang, and no backend is
+marked confirmed until real exact-source compiler checks and guest execution
+produce independently reviewable evidence. Enum methods and full portable
+wire codecs remain separate implementation/verification gates.
+
+## AOT / zero-GC controlled-dynamism contract
+
+See [Executable backend conformance review gate](docs/AOT_ZERO_GC_CONTROLLED_DYNAMISM_V1.md) for proposed closed-world AOT admission, statically generated proxies, ownership/reclamation, compile-before-IR rejection and immutable per-backend execution evidence. This is a target; it is not proof of compiler support.
