@@ -30,3 +30,18 @@ bash adapters/cil/receiver.sh /absolute/path/to/Atto.Cil.Compiler.dll fixtures/i
 ```
 
 The probe loads each generated assembly in a fresh process, checks the public entry and private helper inventory, and invokes main. It also exercises independent two-field arithmetic, a forward call, and invalid access, type, field and duplicate declarations. This covers managed CIL execution only.
+
+## Six compiler checks
+
+The [receiver workflow](../../.github/workflows/implicit-receiver-v1.yml) runs when these fixtures or their adapters change. Use manual dispatch to repeat the matrix. Update a compiler commit explicitly to qualify a newer implementation. Each job records both source trees and uses public anonymous checkout.
+
+| Implementation | Guest execution |
+| --- | --- |
+| Java | Hosted GraalVM |
+| LLVM | Clang at O0 and O2 |
+| Rust | Wasm in Node |
+| .NET | Managed CIL |
+| Forge | Checked x86-64 assembly linked with a C driver |
+| JavaScript | Program v2 emission, IR round trip and Node |
+
+Each job must accept six guests returning 42 and reject five programs for their intended reason. An unsupported syntax error or a job with no executed steps cannot establish agreement. The checks cover direct lexical calls under the [receiver specification](https://github.com/atto-lang/atto-spec/blob/main/language/implicit-receiver-qualified-calls-v1.md). They do not qualify virtual overrides, actor state or whole-backend parity.
