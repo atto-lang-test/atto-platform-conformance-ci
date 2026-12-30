@@ -174,6 +174,52 @@ It used upstream candidate commit `104b580442db89057decba2babd44f47e8c8c6ea`
 and tested both backend capacity floors and the signed limit. Its local source
 import exercised the proposed arithmetic before compiler registry adoption.
 
+## December 30 ownership and guest receipts
+
+The committed-source audit was rerun against trusted common-source main
+`0f556354c4c2996f3cce4e1f27f0e929a7e9665f`. The following public default-branch
+snapshots report the shared fraction of tracked production .atto bytes.
+They establish source ownership. Registry admission and guest execution require
+their own evidence.
+
+| Public backend | Compiler commit | Compiler tree | Core | Alloc | Std | Total |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Java | `d3bcde292a6ad4c529087f8cb273295a9a36ab96` | `32ce6e27aa4504778d3aa2d96008ad895f05c87c` | 28.47% | 13.40% | 35.59% | 29.08% |
+| LLVM | `c5d2b58fabc9e56ff06341c7452a06bda2ee4d29` | `26de5e6426618280d97b967400b9a1c7e433ed6b` | AUDIT_FAILED | AUDIT_FAILED | AUDIT_FAILED | AUDIT_FAILED |
+| Rust | `b52252d2f1ae3f92362e2cffb4b87f4389afd2a1` | `a820ed6eb672fd1d0b20cf5754ca2642d344e9d2` | 53.29% | 56.47% | 64.55% | 61.04% |
+| .NET | `d38bf6d7c4432c5293896238db516cd14e9ecf31` | `9929bcd0a9c51f9cfdd2642dfd5952817f142c76` | 48.93% | 39.07% | 66.69% | 61.41% |
+| Cranelift | `9d01474245c193fbd65e3daf6beb9c483a94547f` | `65c89fc0fddb1ba39e625d0fc752d65d5f90095c` | 52.78% | 58.73% | 72.29% | 66.55% |
+| JavaScript | `5f5e9c08545375d9c7e1fedb17a9648b777b7482` | `78abfc0083a3b7d75f4fae5de793dbb72b0a7893` | 52.14% | 43.35% | 73.77% | 65.01% |
+| Forge | `f53e12f53658703f60b980fec051defa09003523` | `d1b98d75b0f01f31eb3a9fe132cde2374ec366ce` | 56.51% | 41.90% | 73.77% | 66.98% |
+| HDL | `731784a10faa840d744fd63e236a97b183ff826e` | `3529d42c4ed5daac047eb880c746900fa23c18a5` | 52.83% | 0.00% | 5.41% | 17.76% |
+| Wasm runtime | `96d88e4402fe0b920abcda2d98918bfa4321d150` | `b9202b45aab3c33fcda5020e13fbf73391a3db74` | 55.65% | 55.78% | 75.63% | 70.14% |
+| Realtime | `74732291bcbc1f95fc9dfd66d72684f18396bedc` | `803de1b2e483ef5eaed4202ed1bd3cc34e3d9740` | 11.80% | 0.00% | 0.00% | 6.49% |
+| Atto | `cd534f295fbb903783a6ed5f075442d612bcde85` | `7614719597c5ca3cd6fb553778207205eff89ac2` | 34.73% | 37.13% | 30.74% | 33.85% |
+
+HDL's freestanding profile applies the sharing floor to core. The alloc and
+std columns report repository inventory only. The LLVM audit rejected a
+tracked numeric module whose imperative syntax changed without a matching
+lock update. Its exact ownership ratio is unavailable at that commit.
+
+| Draft | Exact commit and tree | Local execution and ownership |
+| --- | --- | --- |
+| [Rust #1926](https://github.com/atto-lang/atto-source.rs/pull/1926) | `a72fe2049cf98d5419637104859b2adef4aa8ce6` / `7f7873e6c1335ca4865c9870df53016860aa4761` | 19/19 compiled library cases, 56 arena assertions, 352 differential Wasm cases, wrong-oracle rejection. 43 pins; core 56.56%, alloc 60.83%, std 64.55%. |
+| [.NET #1247](https://github.com/atto-lang/atto-source.net/pull/1247) | `9afa6c4029efe958d60e1f25273d38d138ace2d4` / `3915f323444eb03701eeda63b5589bdf46e297aa` | 141/141 managed suite entries, 10 executed library guests, seven denials, seven explicit unsupported. 42 pins; core 54.78%, alloc 39.07%, std 66.97%. |
+| [Common #475](https://github.com/atto-lang/atto-common-source/pull/475) | `3377f476b7b41bb252b0b924bd9d44e5e68bdd32` / `eacd46d760acc981225366ea23f37d64bf9b2073` | 16 profile and 42 source/layer tests; native LLVM fixture returned 42 across all 16 cases, including floors 4, 8 and 16. Candidate source compiled by relative import. |
+
+The Rust and .NET drafts both pin common-source commit
+`f3a44e2ab4daa7e8f6672fc6da6d069c56bbf5cb` with tree
+`3cbd6c08cbda5941b99cfe6c63fec9f775b68378`. Rust used toolchain 1.85.1
+and compiler SHA-256 `cd3b2d894b729128a29216c8813bcb6691d68a37e9af8db72d86328c51f061e9`.
+The .NET suite used SDK 10.0.405. Four .NET borrow-range
+guests exercise 64 contract vectors and four signed-i64 bounds through the
+ordinary registered module. Each verifies the embedded SHA-256
+`b3d763362d91f304ab37bca7de2957741bb1c644fcc358129e3517afe15688f8`,
+which matches the LLVM wrapper. Scalar range and capacity calculations
+leave ownership and allocation enforcement to the compiler and runtime.
+Hosted exact-head test results for the three drafts were pending at this
+snapshot.
+
 ## Default-branch inventory
 
 The 2026-12-12 snapshot inspected 14 default-branch Git trees and found no
