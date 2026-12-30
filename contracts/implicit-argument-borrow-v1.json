@@ -336,6 +336,20 @@
       "path": "fixtures/implicit-borrow/fail/callsite_mut.atto",
       "expected_error": "E_CALLSITE_MUT_REQUIRES_BORROW",
       "proof": "Reject the old argument qualifier before emission. The paired explicit_mutable_loan guest must execute and return 42."
+    },
+    {
+      "id": "IB_P_19",
+      "kind": "pass",
+      "path": "fixtures/implicit-borrow/pass/filter_before_transfer.atto",
+      "expected_exit": 42,
+      "proof": "A bare variable at a declared read loan remains available to the next consuming call."
+    },
+    {
+      "id": "IB_F_28",
+      "kind": "fail",
+      "path": "fixtures/implicit-borrow/fail/filter_after_transfer.atto",
+      "expected_error": "E_MOVED",
+      "proof": "Reject reading the original owner after the consuming call, even if it was first borrowed by a filter."
     }
   ],
   "backend_status": {
