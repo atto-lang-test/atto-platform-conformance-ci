@@ -96,3 +96,43 @@ argument; .NET receives `ATTO_ROOT_CARRIERS`. The harness sets those
 concretely before running. Run the real application's behavioral probes first, then benchmark each qualified
 variant and backend with the same input and carrier count. Preserve actual native
 build receipts alongside these measurements.
+
+## Actual nine-variant native CLI matrix
+
+Use `stdio-matrix.py` with clean Git snapshots of the demo, the compiler,
+the specification and shared source. The LLVM and Cranelift lanes additionally
+pin the native runtime checkout. The runner invokes each backend's real source
+compiler, checks the emitted build receipt and binary/object hashes, and
+executes the demo's exact golden (5), hosted (12), and quota (3) probes at
+explicitly configured one and four main carriers. The actor pipeline also runs
+three live failure/retirement probes at each carrier count. Each failure
+preserves command, exit, elapsed time, stdout, and stderr. A per-variant JSON
+and complete matrix JSON record the source and Git tree identities.
+
+For example, .NET NativeAOT on macOS ARM64:
+
+```sh
+python3 -B tools/demo-parity/stdio-matrix.py \
+  --backend net --rid osx-arm64 \
+  --compiler-root /absolute/atto-source.net \
+  --demo /absolute/atto-stdio-cli-demo.atto \
+  --spec /absolute/atto-spec \
+  --common-source /absolute/atto-common-source \
+  --out /tmp/atto-cli-net-matrix
+```
+
+For LLVM use `--backend llvm --compiler /absolute/atto-llvm`; for Cranelift
+use `--backend cranelift --compiler /absolute/orescranelift`. Both need a
+`--runtime-root /absolute/atto-source.llvm` checkout containing the common
+native source CLI linker. Supply native toolchain paths through their normal
+environment variables. Use `--variant` for targeted debugging; a complete
+nine-variant receipt requires omitting that option or selecting every variant.
+The Java compiler is read-only for the current integration lane.
+
+The specification/shared source identities record the context used for
+qualification. The compiler's own embedded library source and actual linked
+runtime remain bound to its build receipt. Independently verify the trusted
+prebuilt compiler's build provenance and run the previous Spin wave after
+compiler/runtime changes. `PASSED_SUITE` records execution of this application
+suite with matching receipts; it does not certify every language feature or
+the independent review/merge gate.
