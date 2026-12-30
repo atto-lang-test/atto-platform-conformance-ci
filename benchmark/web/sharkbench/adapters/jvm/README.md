@@ -92,3 +92,43 @@ Resource retirement run 45679889703 passed 75/75 additional regressions on the u
 The exact full-corpus diagnostic on run 45683013359 passed all 32 cold requests and all 238 corpus requests, with 270 actual upstream fetches. Only four cold requests finished under two seconds; original upstream validation still failed. Both prior locked stage manifest hashes were identical (`4c809f51f24c33b4b620ecbf9f0e6bd9b8a27504065d1c6b5652bc0829128c32`), supporting repeat-stage equality on the two historical builds. That is not a JDK artifact provenance certificate.
 
 Compiler PR #1839 has concurrently merged into integration PR #1816. Candidate `963cfa53dd774facfeeebc3f0729f6d90793a8da` tree `b6160071e26e0e512e7667bfbb2fc761dd856bfe` freezes freshly parsed guest JSON graphs and avoids repeated full-root validation on immutable lookups. This revision is pinned for a new integrated CI and cold-corpus run, not yet admitted. Historical compiler and Docker receipts are retained separately, and all guest/probe blobs and dependency hashes remain unchanged. No workload caching or runner duration changes.
+
+## Exact workload synchronization — 2026-11-25
+
+The actor-local symbol validation candidate is synchronized to benchmark-owned source commit `d546d81dec7aaf209f619943d2368f9212c0b10f`, workload blob `85d33dae2ea2021fbfdf6e6e87311adb96e1ff28`, byte-identical to the fixture on Java #1816 head `7f2a97f35b1c5e2ec9bce2c6743103cae338373c`, compiler root tree `b237804b8fa5804e262ed4ec79b77d81459460d5`. The previous PR #5 spelling was semantically similar but a different blob; it could not inherit this fixture's evidence. The three correctness probe blobs also match the compiler fixture lock. No new compiler export is required.
+
+Separate focused Java gates now executed successfully: [strict UTF-8 guest tests](https://github.com/atto-lang/atto-source.java/actions/runs/45518973442) and [canonical JSON runtime and linked guest tests](https://github.com/atto-lang/atto-source.java/actions/runs/45547521440). Component PRs #1812 and #1814 are merged. These receipts do not attest the combined application. [Integrated run 45660512640](https://github.com/atto-lang/atto-source.java/actions/runs/45660512640) was queued with no executed jobs at this checkpoint. Java #1816 is not mergeable against current main; its integration-specific changes need semantic forward-port after the candidate test results. No performance score, native image or approved compiler lock yet.
+
+### Local integrated correctness entrypoint
+
+On an authorized host with separate clean checkouts, run:
+
+```sh
+bash benchmark/web/sharkbench/adapters/jvm/run-admission.sh /path/to/atto-source.java c7bc58815b42b2efd0c1ad0c71fb597231dc1b1c f2d003ace1a87ee2f96100ffccc8898b9e4de5e3
+```
+
+This wrapper verifies the explicit compiler commit/root tree, both clean worktrees, and byte equality of all four workload/probe fixtures before delegating to the compiler's integrated runner. It rechecks identities afterward. The example pins a candidate, not an approved scoring compiler. Local wrapper-only tests (mock runner, no guest): valid identity and matching fixtures passed; wrong tree and committed fixture mismatch rejected. No timing or private source copying. Script blob `704007d9ab6ec2f04738d5818314254c725711c3`.
+
+## Current-main integration checkpoint — 2026-11-25
+
+Java #1816 now includes main `9a5d745b164c300ddffbad2f9cabe7b699f26b21` as a merge parent. Candidate commit `271015d6c1ab10132f5285c82db2aa56dd47928a`, tree `11fad1c5b370e5874401434873c978666ebf7018`, is zero commits behind that main snapshot. All 3,824 resulting file blobs were verified against the expected combined tree. The 19 changed paths retain main's evaluator/ownership updates and add only the audited integration-specific TypeChecker changes, JSON direct-copy candidate and tests/fixtures. The application blob remains `85d33dae2ea2021fbfdf6e6e87311adb96e1ff28`. The new compiler head has no visible Actions run yet; prior run 45660512640 remains queued and cannot certify this tree. The command above is a candidate correctness command, not an approved compiler lock. Do not publish throughput or merge on this source-level evidence alone.
+
+### Admission wrapper regression suite
+
+Run `bash benchmark/web/sharkbench/adapters/jvm/test-admission.sh`. The 16 source-free tests execute in two disposable Git repositories, including paths with spaces. They exercise success, malformed/mismatched identities, nested/same checkout, pre/post dirty worktree, committed fixture mismatch, missing fixture, runner failure and movement of either repository head. The negative cases assert whether the runner was invoked and prohibit a misleading PASS marker. All 16 passed locally against launcher blob `704007d9ab6ec2f04738d5818314254c725711c3`; test blob `62625d0450ac6e642e3a8477527c3ac1d002ced4`. CI now runs the same test; this is not guest execution or a score.
+
+## Checked-field workload synchronization
+
+The exact benchmark-owned application blob `095288d5e3487c3beac1f393fbe2576cc951e135` (source commit `b5fd8a9ed8d79c00515ad57a267aa745ace35245`) checks missing fields before Option.unwrap; the fault probe blob `11f3f35ecb5d17871122c8ff9ccc67ad92904ca5` (source commit `4689b87c388fb66113f61987b454b94fda80f5e2`) labels the existing cases individually without weakening assertions. All four benchmark workload/probe blobs now match the lock at Java #1816 candidate `c7bc58815b42b2efd0c1ad0c71fb597231dc1b1c`, tree `f2d003ace1a87ee2f96100ffccc8898b9e4de5e3`. The [integrated CI run](https://github.com/atto-lang/atto-source.java/actions/runs/45672532074) was queued when inspected. This is a historical pinned candidate command, not scoring admission. No compiler source copied.
+
+## Verified integrated JVM candidate — 2026-11-25
+
+Supersedes historical NOT_EXECUTED entries above for the following exact revision only: compiler `81d73a6a25b29fe1121a4a3b92e992ec541965c6`, root tree `eff11eccb3f459f8e6b2724b546cf3b1513102b8`. [Executed receipt](https://github.com/atto-lang/atto-benchmarks/actions/runs/45690986159/job/139476047834): 153/153 targeted regressions, both variants 72 correctness and 23 fault probes each, socket lifecycle and isolated NativeHttp tests. Native guest blob `9d51478489dbfc7e3995db4e3fb2b15606b1b597`, boxed blob `095288d5e3487c3beac1f393fbe2576cc951e135`. Both are synthetic correctness-admitted, not score adapters.
+
+Run either variant on a clean compiler checkout of that exact revision:
+
+```sh
+bash benchmark/web/sharkbench/adapters/jvm/run-admission.sh /path/to/compiler 81d73a6a25b29fe1121a4a3b92e992ec541965c6 eff11eccb3f459f8e6b2724b546cf3b1513102b8 native
+```
+
+Use `boxed` for the original comparison. The wrapper verifies the chosen workload and all three probes byte-for-byte, then delegates to the real compiler runner. No official data or throughput score is admitted here.
