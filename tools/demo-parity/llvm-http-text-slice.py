@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Execute Spin's actual HTTP text actor against the LLVM native test transport."""
+"""Execute Spin's actual LLVM or Cranelift HTTP actor on the shared native transport."""
 import argparse
 import concurrent.futures
 import hashlib
@@ -78,29 +78,37 @@ def verify_client(port):
     return len(PAYLOADS)
 
 
-def build(spin, llvm, compiler, clang, cxx, output):
-    env = dict(os.environ, ORESLANG_LLVMC=str(compiler), CLANG=clang, CXX=cxx, SANITIZE='0')
+def build(spin, llvm, compiler, clang, cxx, output, backend):
+    include = llvm / 'src/main/cpp'
+    runtime = include / 'oreslang/runtime'
+    # Compile only trusted runtime code. In Cranelift mode no LLVM source
+    # compiler or reference native guest is invoked, linked, or executed.
     with (output / 'transport-build.log').open('wb') as log:
-        subprocess.run(['bash', str(llvm / 'scripts/build-native-http.sh'), str(output)],
-                       env=env, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=120)
+        for name in RUNTIME_OBJECTS:
+            subprocess.run([clang, '-O2', '-g', '-std=c11', '-pthread', '-I', str(include),
+                            '-c', str(runtime / f'{name}.c'), '-o', str(output / f'{name}.o')],
+                           stdout=log, stderr=subprocess.STDOUT, check=True, timeout=90)
     guest = spin / 'verification/http_text_actor.atto'
-    ir = output / 'spin-echo.ll'
     obj = output / 'spin-echo.o'
     binary = output / 'spin-http-text-server'
-    with ir.open('wb') as file:
-        subprocess.run([str(compiler), str(guest)], stdout=file, check=True, timeout=90)
-    subprocess.run([clang, '-O2', '-g', '-x', 'ir', '-c', str(ir), '-o', str(obj)], check=True, timeout=90)
-    # The reference transport imports compiler-produced actor entrypoints and metadata.
-    # Bind them to the actual Spin actor. The reference guest object is unused.
-    subprocess.run([cxx, '-O2', '-g', '-std=c++17', '-pthread', '-I', str(llvm / 'src/main/cpp'),
-                    '-Doreslang_actor_HttpWorker_init=oreslang_actor_HttpTextEcho_init',
-                    '-Doreslang_actor_HttpWorker_receive_string=oreslang_actor_HttpTextEcho_receive_string',
-                    '-Doreslang_actor_HttpWorker_http_terminal=oreslang_actor_HttpTextEcho_http_terminal',
-                    '-Doreslang_actor_HttpWorker_http_execution_domain=oreslang_actor_HttpTextEcho_http_execution_domain',
-                    '-Doreslang_actor_HttpWorker_http_heap_slots=oreslang_actor_HttpTextEcho_http_heap_slots',
-                    str(llvm / 'examples/native-http/server.cpp'),
-                    str(llvm / 'src/main/cpp/oreslang/runtime/NativeHttpActorTurn.cpp'),
-                    str(obj), *(str(output / f'{name}.o') for name in RUNTIME_OBJECTS),
+    ir = None
+    if backend == 'llvm':
+        ir = output / 'spin-echo.ll'
+        with ir.open('wb') as file:
+            subprocess.run([str(compiler), str(guest)], stdout=file, check=True, timeout=90)
+        subprocess.run([clang, '-O2', '-g', '-x', 'ir', '-c', str(ir), '-o', str(obj)], check=True, timeout=90)
+    else:
+        with obj.open('wb') as file:
+            subprocess.run([str(compiler), 'emit-hosted-http-actor-object-v1', str(guest)],
+                           stdout=file, check=True, timeout=90)
+    if not obj.stat().st_size:
+        raise RuntimeError('source compiler emitted an empty actor object')
+    symbols = [f'-Doreslang_actor_HttpWorker_{name}=oreslang_actor_HttpTextEcho_{name}' for name in
+               ('init', 'receive_string', 'http_terminal', 'http_execution_domain', 'http_heap_slots')]
+    subprocess.run([cxx, '-O2', '-g', '-std=c++17', '-pthread', '-I', str(include),
+                    *symbols, str(llvm / 'examples/native-http/server.cpp'),
+                    str(runtime / 'NativeHttpActorTurn.cpp'), str(obj),
+                    *(str(output / f'{name}.o') for name in RUNTIME_OBJECTS),
                     '-o', str(binary)], check=True, timeout=120)
     return binary, ir, obj
 
@@ -138,28 +146,36 @@ def execute(binary, output, carriers):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--spin', type=Path, required=True)
-    parser.add_argument('--llvm', type=Path, required=True)
+    parser.add_argument('--llvm', type=Path, required=True, help='clean native runtime checkout (and LLVM compiler source by default)')
+    parser.add_argument('--cranelift', type=Path, help='clean Cranelift compiler checkout, using the same pinned native runtime')
     parser.add_argument('--compiler', type=Path, required=True)
-    parser.add_argument('--output', type=Path, required=True, help='a new directory outside both checkouts')
+    parser.add_argument('--output', type=Path, required=True, help='a new directory outside the source checkouts')
     parser.add_argument('--carriers', type=int, choices=range(1, 65), default=4)
     parser.add_argument('--clang', default='clang')
     parser.add_argument('--cxx', default='clang++')
     args = parser.parse_args()
     spin, llvm, compiler, output = (p.resolve() for p in (args.spin, args.llvm, args.compiler, args.output))
-    if output.is_relative_to(spin) or output.is_relative_to(llvm):
-        raise ValueError('output must be outside both source checkouts')
+    cranelift = args.cranelift.resolve() if args.cranelift else None
+    backend = 'cranelift' if cranelift else 'llvm'
+    roots = [spin, llvm] + ([cranelift] if cranelift else [])
+    if any(output.is_relative_to(root) for root in roots):
+        raise ValueError('output must be outside the source checkouts')
     spin_identity, llvm_identity = identity(spin), identity(llvm)
+    cranelift_identity = identity(cranelift) if cranelift else None
     compiler_hash = digest(compiler)
     output.mkdir(parents=True, exist_ok=False)
-    binary, ir, obj = build(spin, llvm, compiler, args.clang, args.cxx, output)
+    binary, ir, obj = build(spin, llvm, compiler, args.clang, args.cxx, output, backend)
     count, metrics = execute(binary, output, args.carriers)
-    if identity(spin) != spin_identity or identity(llvm) != llvm_identity or digest(compiler) != compiler_hash:
+    if (identity(spin) != spin_identity or identity(llvm) != llvm_identity or digest(compiler) != compiler_hash
+            or (cranelift and identity(cranelift) != cranelift_identity)):
         raise RuntimeError('source or compiler changed during verification')
     result = {'status': 'PARTIAL', 'slice': 'Spin verification/http_text_actor.atto',
-              'spin': spin_identity, 'llvm': llvm_identity, 'compiler_sha256': compiler_hash,
+              'backend': backend, 'spin': spin_identity, 'llvm': llvm_identity,
+              'native_runtime': llvm_identity, 'compiler_sha256': compiler_hash,
+              **({'cranelift': cranelift_identity} if cranelift else {}),
               'source_sha256': digest(spin / 'verification/http_text_actor.atto'),
               'import_sha256': digest(spin / 'src/http_text.atto'),
-              'ir_sha256': digest(ir), 'object_sha256': digest(obj), 'binary_sha256': digest(binary),
+              'ir_sha256': digest(ir) if ir else None, 'object_sha256': digest(obj), 'binary_sha256': digest(binary),
               'checks': count, 'requested_carriers': args.carriers, 'metrics': metrics, 'result': 'PASS'}
     (output / 'receipt.json').write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps(result, indent=2))
