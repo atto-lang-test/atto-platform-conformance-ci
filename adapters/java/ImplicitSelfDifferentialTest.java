@@ -40,4 +40,6 @@ final class ImplicitSelfDifferentialTest {
     @Test void parameter() throws Exception { reject("shadowed-parameter", "local 'read' shadows"); }
     @Test void branch() throws Exception { reject("scoped-shadow-in-branch", "local 'read' shadows"); }
     @Test void nested() throws Exception { reject("nested-branch-shadow", "local 'read' shadows"); }
+    @Test void loopScope() throws Exception { execute("index-binder-does-not-leak"); }
+    @Test void loopShadow() throws Exception { reject("index-binder-shadows-in-loop", "local 'read' shadows"); }
 }
