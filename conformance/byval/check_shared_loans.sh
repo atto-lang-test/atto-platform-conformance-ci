@@ -171,3 +171,53 @@ PY
     java -cp "$dir" Wide
     echo "PASS nested width $width on LLVM and JVM, all leaves and three guards"
 done
+
+source_file=$(dirname "$0")/mixed_signed.atto
+reject E_BYVAL_TYPE 's/return read_delta(p)/return read_count(p)/'
+reject E_BYVAL_TYPE 's/return read_delta(p)/return flag/'
+reject E_BYVAL_TYPE 's/return p.inner.count/return p.inner.delta/'
+reject E_BYVAL_TYPE 's/p.inner.delta + q.inner.delta/p.inner.delta + q.inner.count/'
+reject E_BYVAL_TYPE 's/echo(p.inner.count)/echo(p.inner.delta)/'
+reject E_BYVAL_TYPE 's/p.inner.delta \* q.factor/p.inner.count * q.factor/'
+dir="$tmp/signed"
+mkdir "$dir"
+"$cli" --target=x86_64-unknown-linux-gnu "$source_file" > "$dir/mixed.ll"
+java -cp "$tmp" Compile "$source_file" "$dir/AttoPair.java"
+cat > "$dir/peer.c" <<'C'
+#include <stdint.h>
+typedef struct { int64_t delta; uint64_t count; } Cell;
+typedef struct { Cell inner; int64_t factor; } Sample;
+extern int64_t atto_pair_choose_delta(uint64_t,Sample,Sample);
+extern uint64_t atto_pair_echo_count(Sample);
+extern int64_t atto_pair_sum_delta(Sample,Sample);
+extern int64_t atto_pair_product_delta(Sample,Sample);
+int main(void) {
+    Sample p={{INT64_MIN,UINT64_MAX},1}, q={{INT64_MAX,9},-3};
+    if (atto_pair_choose_delta(1,p,q)!=INT64_MAX ||
+        atto_pair_choose_delta(4294967297ULL,p,q)!=INT64_MIN ||
+        atto_pair_echo_count(p)!=UINT64_MAX || atto_pair_sum_delta(p,q)!=-1) return 1;
+    p.inner.delta=7;
+    return atto_pair_product_delta(p,q)!=-21;
+}
+C
+cat > "$dir/Mixed.java" <<'JAVA'
+class Mixed {
+    public static void main(String[] args) {
+        long lo = Long.MIN_VALUE, hi = Long.MAX_VALUE;
+        if (AttoPair.atto_pair_choose_delta(1,lo,-1,1,hi,9,-3)!=hi ||
+            AttoPair.atto_pair_choose_delta(4294967297L,lo,-1,1,hi,9,-3)!=lo ||
+            AttoPair.atto_pair_echo_count(lo,-1,1)!=-1 ||
+            AttoPair.atto_pair_sum_delta(lo,-1,1,hi,9,-3)!=-1 ||
+            AttoPair.atto_pair_product_delta(7,-1,1,hi,9,-3)!=-21)
+            throw new AssertionError("mixed nested layout");
+    }
+}
+JAVA
+for opt in 0 2; do
+    clang -O"$opt" -fno-lto "$dir/mixed.ll" "$dir/peer.c" -o "$dir/peer"
+    "$dir/peer"
+done
+javac -proc:none -d "$dir" "$dir/AttoPair.java" "$dir/Mixed.java"
+java -Xint -cp "$dir" Mixed
+java -cp "$dir" Mixed
+echo "PASS nested i64/u64 on LLVM and JVM, 5 results per mode, 6 type rejections per compiler"
