@@ -252,6 +252,73 @@ allocator host test. The carrier job qualifies those commands on the exact
 source tree. Origin required checks are outstanding and compiler draft hosted
 checks remain unexecuted.
 
+## Canonical syntax refresh and portable arena padding
+
+The LLVM, .NET, Rust and Java drafts now pin the same trusted common-source
+revision, `0f556354c4c2996f3cce4e1f27f0e929a7e9665f` (tree
+`2c553c8bd07df8d99a2239ef6ae366da03a3c16a`). This refresh preserves their
+compiler-owned import registries and independent scalar policy witnesses.
+
+| Draft | Compiler commit / tree | Core | Alloc | Std | Local execution |
+| --- | --- | ---: | ---: | ---: | --- |
+| [LLVM #2620](https://github.com/atto-lang/atto-source.llvm/pull/2620) | `cbfbf60a44652cf4fafbafa49969e7a52ffd4f2f` / `4e41003002623936280ce4f8c063840d74cb12a6` | 41.84% | 18.93% | 70.46% | 32/32 native library cases; 26 intrinsic scalar arrow guest executions and 11 diagnostic denials; 2 hosted-policy native guests (56 canonical vectors). |
+| [.NET #1247](https://github.com/atto-lang/atto-source.net/pull/1247) | `f50bdac016ab7213988a270221b3d8cdb62294ad` / `f3d53f7dc76e589475d5456c265e60d93862e389` | 54.60% | 39.16% | 66.95% | 141/141 suite entries, 11 executed library guests, seven denials, seven explicit unsupported; 56 arena assertions and 352 CIL differential cases. |
+| [Rust #1926](https://github.com/atto-lang/atto-source.rs/pull/1926) | `87d8d0431deedfff966f5b35815642350f3c3511` / `31fe3aaf98841106d40667cce079dd87bd59523d` | 59.92% | 60.85% | 65.22% | 27/27 compiled Wasm library cases, including newly registered core, alloc and std policies; 56 arena assertions, 352 differential cases and wrong-oracle rejection. |
+| [Java #4019](https://github.com/atto-lang/atto-source.java/pull/4019) | `33d6410b8d8d347fae2cf66f6c198ab76255455b` / `c6cf6eb4d93aa96e7f7df600c28db043a53b913c` | 31.10% | 15.06% | 35.54% | 28 launcher cases (21 positive and seven denials); 53/53 executed targeted JUnit tests; 56 arena assertions, 352 differential cases and wrong-oracle rejection. |
+
+LLVM supports explicit checked intrinsic scalar update arrows in statement and
+index-loop contexts, allowing canonical numeric source to replace the temporary
+local variant. The remaining LLVM complete variants are Option, Result and
+arena. The managed and Wasm arena registries now link both the core bounds and
+alloc lifecycle policies. .NET and Rust also link the shared borrow-range and
+file-text units through their normal compiler paths. All four ownership
+audits pass. The local LLVM hosted-policy sanitizers ran with ASan leak
+detection disabled for macOS; Linux workflow settings are unchanged.
+
+Java now registers and packages eight additional units, with seven canonical
+bodies and a retained owned-string formatting variant. The 43-unit profile
+includes 39 shared files and four whole-file variants. Java core/mem keeps its
+previous implementation because runtime ownership lowering rejects canonical
+scalar arrows (`E_COPY_FORBIDDEN`). Alloc/text_fmt retains its previous owned
+String update implementation because the type checker rejects the canonical
+arrow (`E_COPY_GRAPH_UNPROVEN`). Both variants are excluded from shared-byte
+credit. Relative to the Java base pin, the .atto-only ratios moved from
+28.47% to 31.10% core, 13.40% to 15.06% alloc, 35.59% to 35.54% std, and
+29.08% to 29.70% overall. Local JVM execution used the Truffle fallback
+interpreter because the installed JVMCI/Polyglot versions differed; optimized
+JIT and Native Image execution remain outstanding.
+
+The shared core arena padding candidate in
+[common-source #572](https://github.com/atto-lang/atto-common-source/pull/572)
+has commit `199d97fcbd094238657177f395fea71e49497b07` and tree
+`163a017004a0a117d62579f0c8bce808e5410a09`. It computes the remainder using
+the power-of-two alignment mask after the existing bounds checks. Rust's
+checked division proof cannot establish a nonzero divisor from the alignment
+helper, so its local variant uses the candidate body with SHA-256
+`27586381eb9a0c3a36dd71ebb6157e3c52728804cd2d04702e5136ea00965b45`.
+That variant is excluded from shared-byte credit until the candidate lands.
+The same candidate wrapped in a module has SHA-256
+`c472fde2c33e6abcd43d62709e1825bb1a1bb22ff13a2669413cf28b3252df5c`.
+Its compatible 13-case arena fixture returned 42 through both local LLVM
+native execution and .NET CIL; the Rust registry guest and 352-case
+differential exercise the exact candidate body. The shared host reference
+checks all 63 positive power-of-two alignments against widened signed
+arithmetic. These results do not confer physical allocator authority.
+
+Common #572 also passed the authorized private alternate hosted
+[byte-contract job 163060464037](https://github.com/networking-components-test/atto-ci/actions/runs/52688846223/job/163060464037)
+with all 11 steps successful. Its origin
+[run 52688444358](https://github.com/atto-lang/atto-common-source/actions/runs/52688444358)
+failed before a job ran because of the source organization Actions budget.
+The carrier subtree matched the candidate tree across all 2,614 tracked
+paths, modes and blob SHAs. Carrier commit
+`63ccae4df2c844b00a36d03fbe406641e3f5fd77`, tree
+`922396572c33d76e6079758e36c01b9628c8aff6`; runner-local synthetic commit
+`a96d36dabb8041fff057b1099bb964deebeb6fce` reproduced the exact source tree.
+Executed commands covered 42 canonical tests, the alignment oracle, 16 backend
+profile tests, immutable locks, SMT and the shared allocator host test.
+Origin required checks and independent reviews remain outstanding.
+
 ## Default-branch inventory
 
 The 2026-12-12 snapshot inspected 14 default-branch Git trees and found no
