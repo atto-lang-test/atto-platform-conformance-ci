@@ -21,6 +21,12 @@ The positive sources differ only in delimiters. Reject missing, extra and mistyp
 
 This suite uses grouped `with` declarations. The positional manifest does not measure out-of-line declaration support.
 
+## Empty shapes
+
+Run [empty-shapes-v1.json](empty-shapes-v1.json) as a separate suite. Eight programs return 42 and nine require compile-time rejection. Each case supplies a complete source and an expected result or diagnostic category. Require rejection before code generation.
+
+`A::make{}` builds a fieldless A without selecting a constructor. `A::make()` invokes an applicable constructor. The paired cases check required and ambiguous constructors, a nonempty shape with a zero-argument constructor, and nominal values that occupy no scalar slots. An enclosing shape must still receive the correct fieldless value in its declared position.
+
 ## Declaration equivalence
 
 Use this additional program as a separate execution check. Expect 42.
