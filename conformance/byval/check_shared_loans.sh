@@ -29,8 +29,10 @@ JAVA
 javac -proc:none -sourcepath "$tmp/src" -d "$tmp" "$tmp/Compile.java"
 "$cli" --target=x86_64-unknown-linux-gnu "$source_file" > "$tmp/shared.ll"
 java -cp "$tmp" Compile "$source_file" "$tmp/AttoPair.java"
-for op in 'take! p' 'mut p' 'share! p' 'absent'; do
-    sed "s/pick(1, p, p)/pick(1, p, $op)/" "$source_file" > "$tmp/bad.atto"
+reject() {
+    expected=$1
+    sed "$2" "$source_file" > "$tmp/bad.atto"
+    if cmp -s "$source_file" "$tmp/bad.atto"; then exit 1; fi
     native=0
     jvm=0
     "$cli" "$tmp/bad.atto" > "$tmp/bad.ll" 2> "$tmp/llvm.err" || native=$?
@@ -39,9 +41,17 @@ for op in 'take! p' 'mut p' 'share! p' 'absent'; do
     test "$jvm" = 2
     test ! -s "$tmp/bad.ll"
     test ! -e "$tmp/Bad.java"
-    grep -q E_BYVAL_ORIGIN "$tmp/llvm.err"
-    grep -q E_BYVAL_ORIGIN "$tmp/java.err"
+    grep -q "$expected" "$tmp/llvm.err"
+    grep -q "$expected" "$tmp/java.err"
+}
+for op in 'take! p' 'mut p' 'share! p' 'absent'; do
+    reject E_BYVAL_ORIGIN "s/pick(1, p, p)/pick(1, p, $op)/"
 done
+reject E_BYVAL_CALLEE 's/return add(p.x, p.y)/return relay(flag, p, q)/'
+reject E_BYVAL_CALLEE 's/return n \* n/return square(n)/'
+reject E_BYVAL_CALLEE 's/return distance_squared(p)/return missing(p)/'
+reject E_BYVAL_CALLEE 's/fnc calculate(Point p)/fnc calculate(Point distance_squared)/;s/return distance_squared(p)/return distance_squared(distance_squared)/'
+reject E_BYVAL_CALLEE '$a fnc a1(u64 n): u64 { return a2(n); } fnc a2(u64 n): u64 { return a3(n); } fnc a3(u64 n): u64 { return a1(n); }'
 # Keep successful values in u64 range. Include the full signed boundary and
 # a flag with identical low 32 bits to one. Predict using unbounded integers.
 python3 - "$tmp" <<'PY'
@@ -102,4 +112,4 @@ java -Xint -cp "$tmp" Peer < "$tmp/inputs" > "$tmp/jvm"
 cmp "$tmp/expected" "$tmp/jvm"
 java -cp "$tmp" Peer < "$tmp/inputs" > "$tmp/jit"
 cmp "$tmp/expected" "$tmp/jit"
-echo "PASS LLVM and JVM: 1024 vectors x 4 results per execution mode, 4 rejected calls per compiler"
+echo "PASS LLVM and JVM: 1024 vectors x 4 results per execution mode, 9 rejected calls per compiler"
