@@ -91,6 +91,8 @@ python3 tools/demo-parity/benchmark-stdio.py --backend llvm --variant select \
   --carriers 1 --repeats 250 /absolute/compiled/enrich
 ```
 
-Run the real application's behavioral probes first, then benchmark each qualified
+The native LLVM/Cranelift CLI receives `--carriers N` as a trusted launcher
+argument; .NET receives `ATTO_ROOT_CARRIERS`. The harness sets those
+concretely before running. Run the real application's behavioral probes first, then benchmark each qualified
 variant and backend with the same input and carrier count. Preserve actual native
 build receipts alongside these measurements.

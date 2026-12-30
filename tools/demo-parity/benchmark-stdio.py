@@ -38,6 +38,10 @@ def benchmark(args):
     data = input_path.read_bytes() * args.repeats
     expected = probe.json_lines(output_path.read_bytes()) * args.repeats
     command = [str(Path(args.binary).resolve(strict=True))]
+    # The common native CLI is configured by a trusted launcher argument;
+    # .NET uses the root carrier environment variable. Keep both explicit.
+    carrier_arguments = ["--carriers", str(args.carriers)] if args.backend in ("llvm", "cranelift") else []
+    command.extend(carrier_arguments)
     env_value = os.environ.get("ATTO_ROOT_CARRIERS")
     os.environ["ATTO_ROOT_CARRIERS"] = str(args.carriers)
     try:
@@ -72,7 +76,7 @@ def benchmark(args):
     return {
         "backend": args.backend, "variant": args.variant, "compiler_commit": args.compiler_commit,
         "demo_commit": head, "runtime_commit": args.runtime_commit, "platform": platform.platform(), "host_cpu_count": os.cpu_count(),
-        "configured_main_carriers": args.carriers, "native_guest_sha256": sha256(Path(command[0])),
+        "configured_main_carriers": args.carriers, "launcher_carrier_arguments": carrier_arguments, "native_guest_sha256": sha256(Path(command[0])),
         "fixture_sha256": {p.name: sha256(p) for p in (input_path, output_path, fixtures / "schema.sql", fixtures / "application.log")},
         "input_records": input_records, "output_records": len(expected), "input_bytes": len(data),
         "output_bytes": len(stdout), "elapsed_seconds": elapsed, "input_records_per_second": input_records / elapsed,
