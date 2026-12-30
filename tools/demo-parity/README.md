@@ -29,7 +29,7 @@ Exit zero requires all four PASSED_SUITE outcomes. Each requires a successful fu
 
 ## LLVM HTTP text actor slice
 
-The integrated LLVM candidate `747a519463afef21ee4d677fd42b818b3b15d767` can execute the actual Spin `verification/http_text_actor.atto` against the existing native HTTP fixture transport. This is a separate partial result. The full matrix still requires the complete Spin application plus all server tests.
+The integrated LLVM candidate `219f4bc0a1892d666ed79b0bcf4d190656af3482` can execute the actual Spin `verification/http_text_actor.atto` against the existing native HTTP fixture transport. This is a separate partial result. The recorded compiler revision with Spin `86a03a1b676bcd08cebfd0358314e9e65a44a195` executed 200 exact responses, 200 successful response awaits and 400 scheduler completions, with zero transport errors. The full matrix still requires the complete Spin application plus all server tests.
 
 ```sh
 python3 -B tools/demo-parity/llvm-http-text-slice.py \
