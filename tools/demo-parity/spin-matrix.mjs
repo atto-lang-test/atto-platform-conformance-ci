@@ -40,6 +40,7 @@ export function receipts(log) {
       r.active===0 && Number.isInteger(r.peak_active) && r.peak_active>=2 &&
       r.peak_active<=33 && r.routing_samples===32) &&
     lines.includes('SPIN_DUAL_RENDER_GUEST_PASS shared=16 isolated=16 exact_pages=32') &&
+    lines.includes('SPIN_MIXED_GUEST_PASS shared=8 isolated=8') &&
     lines.includes('BOUNDED_HTML_TEXT_GUEST_PASS') &&
     lines.includes('HTML_TEXT_GUEST_PASS=42') &&
     lines.some(l=>/^SPIN_LOCAL_CANDIDATE_TESTS_PASS programs=[1-9]\d* modules=[1-9]\d* linked_executed=4 linked_blocked_not_executed=0$/.test(l));

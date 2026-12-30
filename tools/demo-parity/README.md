@@ -1,6 +1,6 @@
 # Spin server matrix
 
-Run on a POSIX host with Git, Node 22+, Python 3, Bash, GNU timeout and loopback networking. Use a clean Spin checkout at 43de4135d6273846c88d63bceda1451d4d8166b8 with pinned submodules initialized. Run only trusted, reviewed launchers. Keep config and output outside all checkouts.
+Run on a POSIX host with Git, Node 22+, Python 3, Bash, GNU timeout and curl and loopback networking with port 8080 free. Use a clean Spin checkout at 682c0acbe522e91afaa8dac9e33dde188dbd86d4 with pinned submodules initialized. Run only trusted, reviewed launchers. Keep config and output outside all checkouts.
 
 ```sh
 node --test tools/demo-parity/spin-matrix.test.mjs
