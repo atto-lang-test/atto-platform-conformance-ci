@@ -7,6 +7,9 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
+// Set RIR2_GCC_EMITTER to the compiled atto-source.gcc C++ filter.
+const gcc=process.env.RIR2_GCC_EMITTER;
+if(gcc!==undefined) assert.ok(gcc.length,'empty RIR2_GCC_EMITTER');
 const args=process.argv.slice(2);
 assert.ok(args.length===6 || args.length===7,'expected JS C RS RUST FORMAL SPEC [CRANELIFT_EMITTER]');
 const [js,c,rs,rust,formal,spec,cranelift]=args.map(x=>resolve(x));
@@ -72,6 +75,11 @@ try {
       write('cranelift.o',run(cranelift,[],bytes));
       targets.push('cranelift.o');
     }
+    if(gcc){
+      write('gcc.c',run(resolve(gcc),[],bytes));
+      run('gcc',['-std=c11','-O2','-Wall','-Werror','-c','gcc.c','-o','gcc.o']);
+      targets.push('gcc.o');
+    }
     for(const target of targets){
       const native=target!=='kernel.c';
       const signature=native?'void STEP(uint64_t *);':'int STEP(uint64_t *,size_t);';
@@ -92,5 +100,5 @@ int main(void){
       run('./driver',[]);
     }
   }
-  console.log('PASS 4 wire vectors + 1 Atto source, JS/C11/Rust Wasm/Rust x86-64'+(cranelift?'/Cranelift':''));
+  console.log('PASS 4 wire vectors + 1 Atto source, JS/C11/Rust Wasm/Rust x86-64'+(cranelift?'/Cranelift':'')+(gcc?'/GCC':''));
 } finally { rmSync(dir,{recursive:true,force:true}); }
