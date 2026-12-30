@@ -8,7 +8,7 @@
   "semantics": {
     "plain_nonprimitive_formal": "default nonowning borrow, no implicit move or share",
     "read_call": "read(foo) ~ read(borrow! foo) under equal verified provenance",
-    "write_call": "write(mut foo) requires sealed mutable param effect and exclusive permission",
+    "write_call": "write(borrow! foo) requires a declared mut parameter, writable place and exclusive permission. Reject mut and mut! in argument position.",
     "ambiguous": "require explicit borrow! and verified provenance or reject, no guest",
     "call_order": "single evaluation in lexical source order; overlapping loans across later argument evaluation",
     "breakage": "old implicitly consuming class formals require an explicit, versioned migration; owned-formal grammar pending",
@@ -329,6 +329,13 @@
       "path": "fixtures/implicit-borrow/fail/positional_lifetime_argument.atto",
       "expected_error": "E_SYNTAX",
       "proof": "GL-20: named lifetime arguments are required; positional lifetime arguments cannot be interpreted as type parameters."
+    },
+    {
+      "id": "IB_F_27",
+      "kind": "fail",
+      "path": "fixtures/implicit-borrow/fail/callsite_mut.atto",
+      "expected_error": "E_CALLSITE_MUT_REQUIRES_BORROW",
+      "proof": "Reject the old argument qualifier before emission. The paired explicit_mutable_loan guest must execute and return 42."
     }
   ],
   "backend_status": {
