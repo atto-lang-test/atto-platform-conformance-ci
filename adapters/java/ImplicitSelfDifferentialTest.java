@@ -15,13 +15,13 @@ final class ImplicitSelfDifferentialTest {
         return Files.readString(Path.of(System.getProperty("dispatch.corpus"), name + ".atto"));
     }
 
-    private static void execute(String name) throws Exception {
+    private static void execute(String name, int expected) throws Exception {
         String text = read(name);
         TypeChecker.check(Parser.parse(text));
         Source source = Source.newBuilder(OresLanguage.ID, text, name + ".atto")
                 .mimeType(OresLanguage.MIME_TYPE).build();
         try (Context context = Context.newBuilder(OresLanguage.ID).allowAllAccess(false).build()) {
-            assertEquals(42, context.eval(source).asInt(), name);
+            assertEquals(expected, context.eval(source).asInt(), name);
         }
     }
 
@@ -29,6 +29,20 @@ final class ImplicitSelfDifferentialTest {
         var program = Parser.parse(read(name));
         var error = assertThrows(IllegalArgumentException.class, () -> TypeChecker.check(program));
         assertTrue(error.getMessage().contains(reason), error::getMessage);
+    }
+
+    private static void execute(String name) throws Exception { execute(name, 42); }
+
+    @Test void twoWrites() throws Exception { execute("../mutable-receiver-v1/updates"); }
+    @Test void threeWrites() throws Exception { execute("../mutable-receiver-v1/chain", 51); }
+    @Test void immutableReceiver() throws Exception {
+        reject("../mutable-receiver-v1/immutable", "E_MUTABILITY");
+    }
+    @Test void privateWriter() throws Exception {
+        reject("../mutable-receiver-v1/hidden", "private method 'Counter.bump'");
+    }
+    @Test void writerArity() throws Exception {
+        reject("../mutable-receiver-v1/arity", "bump' with arity 0");
     }
 
     @Test void privateHelper() throws Exception { execute("private-helper"); }
