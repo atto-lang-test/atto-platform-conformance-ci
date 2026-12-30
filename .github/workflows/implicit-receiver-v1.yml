@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/implicit-receiver-v1.yml'
       - 'fixtures/implicit-receiver-v1/**'
+      - 'fixtures/mutable-receiver-v1/**'
+      - 'tools/mutable-receiver-v1.sh'
       - 'adapters/java/ImplicitSelfDifferentialTest.java'
       - 'adapters/cil/**'
       - 'adapters/js/implicit-receiver-v1.mjs'
@@ -29,11 +31,11 @@ jobs:
             echo "$1 commit=$2 tree=$(git -C "$1" rev-parse HEAD^{tree})"
           }
           fetch platform-conformance "${{ github.event.pull_request.head.sha || github.sha }}"
-          fetch source.java 78de03e36c53a5702c4e912e1d441617bff1cdd7
+          fetch source.java a8013e407b55f9ab56dc30ffa07c5ac4f11ec31a
           cp platform-conformance/adapters/java/ImplicitSelfDifferentialTest.java source.java/src/test/java/dev/oreslang/
           cd source.java
           mvn -B -ntp -Dores.runtime.carriers=native -Ddispatch.corpus="$PWD/../platform-conformance/fixtures/implicit-receiver-v1" -Dtest=ImplicitSelfDifferentialTest -DfailIfNoTests=true test
-          grep 'tests="11"' target/surefire-reports/TEST-dev.oreslang.ImplicitSelfDifferentialTest.xml | grep 'skipped="0"'
+          grep 'tests="16"' target/surefire-reports/TEST-dev.oreslang.ImplicitSelfDifferentialTest.xml | grep 'skipped="0"'
   net:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -48,12 +50,13 @@ jobs:
             echo "$1 commit=$2 tree=$(git -C "$1" rev-parse HEAD^{tree})"
           }
           fetch platform-conformance "${{ github.event.pull_request.head.sha || github.sha }}"
-          fetch source.net d723babc97f2bf426677f2383cb757939654325e
+          fetch source.net 6153a6f8ecbc344717dbfe4f171908a6a8f125c9
           cd source.net
           dotnet build compiler/Atto.Cil.Compiler -c Release -o ../build
           cd ../platform-conformance
           dotnet build adapters/cil/ReceiverProbe -c Release
           bash adapters/cil/receiver.sh ../build/Atto.Cil.Compiler.dll fixtures/implicit-receiver-v1 adapters/cil/ReceiverProbe/bin/Release/net8.0/ReceiverProbe.dll
+          bash tools/mutable-receiver-v1.sh net ../build/Atto.Cil.Compiler.dll adapters/cil/ReceiverProbe/bin/Release/net8.0/ReceiverProbe.dll
   forge:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -68,13 +71,15 @@ jobs:
             echo "$1 commit=$2 tree=$(git -C "$1" rev-parse HEAD^{tree})"
           }
           fetch platform-conformance "${{ github.event.pull_request.head.sha || github.sha }}"
-          fetch source.forge ddc0a8a81d006b7d7ab3c0bae9ee847341b7b78b
+          fetch source.forge c7e6cd191c31a0ccc9ac9333fa1f5a3cd8a4645a
           cd source.forge
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
           cmake --build build --target oresforge_static_dispatch_aot_verifier --parallel 2
           c++ -std=c++20 -Wall -Wextra -Werror -I. verification/implicit_receiver.cpp build/liboresforge_core.a -o build/probe
           bash verification/implicit_receiver.sh build/probe ../platform-conformance/fixtures/implicit-receiver-v1
           ctest --test-dir build -R '^oresforge_static_dispatch_aot_' --output-on-failure --no-tests=error
+          cd ../platform-conformance
+          bash tools/mutable-receiver-v1.sh forge ../source.forge/build/probe
   llvm:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -89,7 +94,7 @@ jobs:
             echo "$1 commit=$2 tree=$(git -C "$1" rev-parse HEAD^{tree})"
           }
           fetch platform-conformance "${{ github.event.pull_request.head.sha || github.sha }}"
-          fetch source.llvm 5a2064d6bac8ebdf1d1a97371eb9c7014066c0a8
+          fetch source.llvm 76d283515f31ce22137ecb58738cb27435640f4c
           sudo apt-get update -qq
           sudo apt-get install -y llvm-dev clang
           cmake -S source.llvm -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
@@ -97,6 +102,7 @@ jobs:
           cd platform-conformance
           rustc --edition 2021 tools/implicit-receiver-v1.rs -o receiver
           ./receiver llvm ../build/oreslang-llvmc llvm-results
+          bash tools/mutable-receiver-v1.sh llvm ../build/oreslang-llvmc
   rs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
