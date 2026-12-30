@@ -26,7 +26,11 @@
   },
   "publication_receipt": {
     "admission_not_consumer_ack": true,
-    "fields": [
+    "RELIABLE_fields": [
+      "sequence",
+      "recipients"
+    ],
+    "LOSSY_and_LATEST_fields": [
       "sequence",
       "recipients",
       "accepted",

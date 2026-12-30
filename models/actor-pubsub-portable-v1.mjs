@@ -362,10 +362,11 @@ export class PubSubReference {
     stats.accepted+=BigInt(accepted);
     stats.dropped+=BigInt(dropped);
     stats.coalesced+=BigInt(coalesced);
-    return success({receipt:{
-      sequence:seq.toString(),recipients:slots.length,
-      accepted,dropped,coalesced,policy:topic.policy
-    }});
+    // RELIABLE keeps the exact portable v1 receipt: it admits every recipient or
+    // none, so per-recipient outcomes exist only for the versioned extension.
+    const receipt={sequence:seq.toString(),recipients:slots.length};
+    return success({receipt:topic.policy==="RELIABLE" ? receipt :
+      {...receipt,accepted,dropped,coalesced,policy:topic.policy}});
   }
 
   start(subscription,actor) {

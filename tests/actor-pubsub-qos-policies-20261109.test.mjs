@@ -30,8 +30,12 @@ test("RELIABLE fanout refuses globally without sequence or metric gaps",()=>{
   const sa=bus.subscribe(topic,"actor",a,1).subscription;
   const sb=bus.subscribe(topic,"actor",b,1).subscription;
   const first=admitted(bus.tryPublish(topic,payload(1)),"first").receipt;
-  assert.deepEqual([first.recipients,first.accepted,first.dropped,first.coalesced],
-    [2,2,0,0]);
+  assert.deepEqual(first,{sequence:"1",recipients:2},
+    "RELIABLE keeps the exact portable v1 receipt");
+  assert.deepEqual(bus.topicStats(topic).stats,{
+    policy:"RELIABLE",sequence:"1",published:"1",accepted:"2",
+    dropped:"0",coalesced:"0"
+  });
   assert.equal(bus.start(sa,a).delivery.payload.id,1);
   assert.equal(bus.tryPublish(topic,payload(2)).error,"Full");
   assert.equal(bus.topicStats(topic).stats.sequence,"1");

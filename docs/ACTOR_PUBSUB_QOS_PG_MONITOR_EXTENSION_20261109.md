@@ -35,8 +35,10 @@ An already-registered topic with a different policy yields `TopicPolicyMismatch`
 Unknown policy returns `InvalidPolicy`. LATEST requires subscription
 `capacity=1` (otherwise `InvalidCapacity`).
 
-Receipts now additionally carry `accepted`, `dropped`, `coalesced`, and
-`policy`; the existing `sequence` and `recipients` continue to work.
+RELIABLE receipts keep the exact portable v1 shape, `sequence` and
+`recipients`, because every eligible recipient is admitted or none is. LOSSY
+and LATEST receipts additionally carry `accepted`, `dropped`, `coalesced`, and
+`policy`.
 `recipients` is the number of eligible recipient edges, including LOSSY
 drops. Counting multiple independent subscription edges is intentional, even
 when the same actor appears through overlapping groups.
