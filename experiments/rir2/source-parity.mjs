@@ -28,12 +28,22 @@ try {
     run('rustc',['--edition','2021',join(root,'experiments/rir2/emit.rs'),'-o',name]);
   const vectors=JSON.parse(readFileSync(join(spec,'proposals/rir2-vectors.json'),'utf8'));
   assert.equal(vectors.length,4);
+  // Canonical explicit set with a fixed val source. No extension calls.
+  const standard='pub fnc main(): int { let int x = 43; val int y = 1; set x <- x ^^ y; return x; }';
+  const basic=extract_rir2(standard);
+  assert.equal(basic.rir,'RIR2 64 02\nx0001\n');
+  assert.deepEqual(Array.from(basic.initial,String),['43','1']);
+  const plain=await load(transpile_to_worker(standard).module_source);
+  const instance=await plain.create_tenant({tenant:'canonical',generation:1});
+  assert.equal((await instance.on_message()).value,'42');
+  vectors.push({source:basic.rir,inverse:'INV2 64 02\nx0001\n',input:['43','1'],output:['42','1']});
+  // Separate experimental modular methods from ordinary checked arithmetic.
   const source=`fnc main(): int {
     let int a = 9223372036854775807;
     let int b = 1;
-    a = a.wrapping_add(b);
-    b ^^= a;
-    a = a.wrapping_sub(b);
+    set a <- a.wrapping_add(b);
+    set b <- b ^^ a;
+    set a <- a.wrapping_sub(b);
     return a;
   }`;
   const region=extract_rir2(source);
@@ -100,5 +110,5 @@ int main(void){
       run('./driver',[]);
     }
   }
-  console.log('PASS 4 wire vectors + 1 Atto source, JS/C11/Rust Wasm/Rust x86-64'+(cranelift?'/Cranelift':'')+(gcc?'/GCC':''));
+  console.log('PASS 4 wire vectors + canonical XOR + experimental wrapping, JS/C11/Rust Wasm/Rust x86-64'+(cranelift?'/Cranelift':'')+(gcc?'/GCC':''));
 } finally { rmSync(dir,{recursive:true,force:true}); }
