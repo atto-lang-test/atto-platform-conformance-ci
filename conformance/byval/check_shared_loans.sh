@@ -122,3 +122,52 @@ cmp "$tmp/expected" "$tmp/jvm"
 java -cp "$tmp" Peer < "$tmp/inputs" > "$tmp/jit"
 cmp "$tmp/expected" "$tmp/jit"
 echo "PASS LLVM and JVM: 1024 vectors x 6 results per execution mode, 12 rejected calls per compiler"
+
+# Compare every leaf with an independent caller. Distinct values make field
+# transposition, wrong-root selection and lost high bits observable.
+for width in 3 4 5 6 7 8; do
+    dir="$tmp/w$width"
+    mkdir "$dir"
+    python3 - "$dir" "$width" <<'PY'
+import pathlib, sys
+root, width = pathlib.Path(sys.argv[1]), int(sys.argv[2])
+left = [100 + i for i in range(width)]
+right = [(1 << 63) + 200 + i for i in range(width)]
+flags = [0, 1, (1 << 32) + 1]
+fields = ' '.join(f'Cell f{i};' for i in range(width))
+source = ['define struct Cell as u64 n; end', f'define struct Block as {fields} end']
+c = ['#include <stdint.h>', 'typedef uint64_t U;', f'typedef struct {{ U data[{width}]; }} Block;', 'int main(void) {']
+java = ['class Wide { public static void main(String[] args) {']
+def c_words(values):
+    return ','.join(str(x) + 'ULL' for x in values)
+c += ['Block p = {{' + c_words(left) + '}}, q = {{' + c_words(right) + '}};']
+def jword(x):
+    return str(x if x < 1 << 63 else x - (1 << 64)) + 'L'
+for i in range(width):
+    source += [
+        f'fnc probe{i}(u64 flag, rebind byval Block p, Block q): u64 {{',
+        'if flag eq 1 do set p <- q; fi',
+        f'return read{i}(borrow! q, p); }}',
+        f'fnc read{i}(Block a, byval Block b): u64 {{ return b.f{i}.n; }}']
+    fn = f'atto_pair_probe{i}'
+    c.append(f'extern U {fn}(U,Block,Block);')
+    for flag in flags:
+        expected = right[i] if flag == 1 else left[i]
+        c.append(f'if ({fn}({flag}ULL,p,q) != {expected}ULL) return {i+1};')
+        args = ','.join(map(jword, [flag] + left + right))
+        java.append(f'if (AttoPair.{fn}({args}) != {jword(expected)}) throw new AssertionError({i});')
+(root / 'wide.atto').write_text('\n'.join(source) + '\n')
+(root / 'peer.c').write_text('\n'.join(c + ['return 0; }']))
+(root / 'Wide.java').write_text('\n'.join(java + ['} }']))
+PY
+    "$cli" --target=x86_64-unknown-linux-gnu "$dir/wide.atto" > "$dir/wide.ll"
+    java -cp "$tmp" Compile "$dir/wide.atto" "$dir/AttoPair.java"
+    javac -proc:none -d "$dir" "$dir/AttoPair.java" "$dir/Wide.java"
+    for opt in 0 2; do
+        clang -O"$opt" -fno-lto "$dir/wide.ll" "$dir/peer.c" -o "$dir/peer"
+        "$dir/peer"
+    done
+    java -Xint -cp "$dir" Wide
+    java -cp "$dir" Wide
+    echo "PASS nested width $width on LLVM and JVM, all leaves and three guards"
+done
