@@ -273,6 +273,7 @@ reply(#{sys := S, t := T, protocol := #{sends := Snd}}, Type, Value) ->
     Kind = maps:get(iolist_to_binary(Type), Snd, undefined),
     check(atto_actors_nif:turn_reply(S, T, Type, encode(Kind, Value)), {turn_reply, Type}).
 
+off(T, Field) when is_atom(Field) -> off(T, atom_to_binary(Field, utf8));
 off(#{protocol := #{fields := F}}, Field) -> maps:get(iolist_to_binary(Field), F).
 get_i64(T = #{sys := S, t := Tid}, F) -> check(atto_actors_nif:heap_get(S, Tid, off(T, F), 0), heap_get_i64).
 set_i64(T = #{sys := S, t := Tid}, F, V) -> check(atto_actors_nif:heap_set(S, Tid, off(T, F), 0, V), heap_set_i64).

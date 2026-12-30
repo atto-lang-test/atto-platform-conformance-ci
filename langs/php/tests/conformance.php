@@ -33,8 +33,12 @@ $rt->send($a, 'Inc', 40); $rt->send($a, 'Inc', 2); $rt->send($b, 'Inc', 1000);
 $rt->send($a, 'Get'); $rt->send($b, 'Get');
 check($rt->run() === 5, 'five turns');
 $got = [];
-while (($m = $rt->recv()) !== null) { $got[$m['sender']] = Codec::decode('i64', $m['payload']); }
-check($got === [$a => 42, $b => 1000], 'round trip + isolation');
+// Per-actor FIFO does not impose a global ordering on independent replies.
+while (($m = $rt->recv()) !== null) {
+    check($m['type'] === 'Value' && !array_key_exists($m['sender'], $got), 'one Value per sender');
+    $got[$m['sender']] = Codec::decode('i64', $m['payload']);
+}
+check(count($got) === 2 && ($got[$a] ?? null) === 42 && ($got[$b] ?? null) === 1000, 'round trip + isolation');
 check(Codec::decode('i64', Codec::encode('i64', -5)) === -5, 'negative i64 round trip');
 $rt->close();
 
