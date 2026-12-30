@@ -20,4 +20,13 @@ For the hosted Java subset, copy `adapters/java/ImplicitSelfDifferentialTest.jav
 mvn -B -ntp -Dores.runtime.carriers=native -Ddispatch.corpus=/absolute/path/to/fixtures/implicit-receiver-v1 -Dtest=ImplicitSelfDifferentialTest -DfailIfNoTests=true test
 ```
 
-Java covers five positive and four negative fixtures. Both loop binder cases remain unverified there. Hosted execution does not establish Native Image parity. Report unsupported compiler profiles separately from failed tests and unexecuted targets. These cases do not qualify actor state, mutable receivers, virtual tables, or explicit package and import selectors.
+Java covers six positive and five negative fixtures, including both loop binders. Hosted execution does not establish Native Image parity. Report unsupported compiler profiles separately from failed tests and unexecuted targets. These cases do not qualify actor state, mutable receivers, virtual tables, or explicit package and import selectors.
+
+For the .NET direct CIL profile, build the compiler from a separate checkout and run the following from this repository root.
+
+```sh
+dotnet build adapters/cil/ReceiverProbe -c Release
+bash adapters/cil/receiver.sh /absolute/path/to/Atto.Cil.Compiler.dll fixtures/implicit-receiver-v1 adapters/cil/ReceiverProbe/bin/Release/net8.0/ReceiverProbe.dll
+```
+
+The probe loads each generated assembly in a fresh process, checks the public entry and private helper inventory, and invokes main. It also exercises independent two-field arithmetic, a forward call, and invalid access, type, field and duplicate declarations. This covers managed CIL execution only.
