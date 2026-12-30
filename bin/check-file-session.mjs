@@ -16,6 +16,9 @@ const cases = manifest.cases.map(c=>({
   id:c.id, expected:c.expected_static,
   source:readFileSync(new URL('../fixtures/actor-protocol-typestate-v1/'+c.file,import.meta.url),'utf8')
 }));
+assert.equal(manifest.schema,'attolang.par-filesession-source.v1');
+assert.deepEqual(cases.filter(c=>c.expected==='PASS').map(c=>c.id).sort(),
+  ['file-session-legacy-equivalent','file-session-static-valid']);
 assert.equal(cases.length,8);
 const template = cases.find(c=>c.id==='file-session-static-valid').source;
 for (const [id,statement] of [
@@ -36,7 +39,7 @@ const js = backend==='js' ? (await import(pathToFileURL(resolve(path,'src/progra
 function diagnostic(source){
   if (backend==='js'){
     assert.equal(typeof js,'function');
-    try { js(source); } catch(e) { if(e instanceof TypeError || e instanceof ReferenceError) throw e; return e.message; }
+    try { js(source); } catch(e) { if (!e || typeof e.code !== 'string') throw e; return e.code; }
     throw Error('unexpected JS artifact');
   }
   const dir=mkdtempSync(join(tmpdir(),'atto-session-'));
@@ -58,15 +61,17 @@ function diagnostic(source){
     return r.stderr;
   } finally { rmSync(dir,{force:true,recursive:true}); }
 }
-let matched=0, unsupported=0;
+let matched=0, unsupported=0, deniedValid=0;
 for(const {source,id,expected} of cases){
   const msg=diagnostic(source);
-  const actual=msg.match(/\bE_(?:PROTOCOL_[A-Z_]+|UNSUPPORTED_PROTOCOL_LOWERING)\b/)?.[0] ?? 'OTHER';
+  const codes=new Set(msg.match(/\bE_[A-Z0-9_]+\b/g) ?? []);
+  const actual=codes.size===1 ? [...codes][0] : 'OTHER';
   const status=expected!=='PASS' && actual===expected ? 'MATCH' :
     ['E_PROTOCOL_RUNTIME_UNSUPPORTED','E_UNSUPPORTED_PROTOCOL_LOWERING'].includes(actual) ? 'UNSUPPORTED' : 'MISMATCH';
   if(status==='MATCH')matched++;
   if(status==='UNSUPPORTED')unsupported++;
+  if(expected==='PASS' && actual==='E_PROTOCOL_RUNTIME_UNSUPPORTED')deniedValid++;
   console.log(status,backend,id,actual,createHash('sha256').update(source).digest('hex'),actual==='OTHER'?msg.slice(0,110):'');
 }
 console.log('RESULT',backend,matched,unsupported,cases.length-matched-unsupported);
-if(matched!==16 || unsupported!==2) process.exitCode=1;
+if(matched!==16 || unsupported!==2 || deniedValid!==2) process.exitCode=1;
