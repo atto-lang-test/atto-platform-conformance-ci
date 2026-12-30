@@ -90,11 +90,14 @@ def build(spin, llvm, compiler, clang, cxx, output):
     with ir.open('wb') as file:
         subprocess.run([str(compiler), str(guest)], stdout=file, check=True, timeout=90)
     subprocess.run([clang, '-O2', '-g', '-x', 'ir', '-c', str(ir), '-o', str(obj)], check=True, timeout=90)
-    # The reference transport already imports two native actor entrypoints.
+    # The reference transport imports compiler-produced actor entrypoints and metadata.
     # Bind them to the actual Spin actor. The reference guest object is unused.
     subprocess.run([cxx, '-O2', '-g', '-std=c++17', '-pthread', '-I', str(llvm / 'src/main/cpp'),
                     '-Doreslang_actor_HttpWorker_init=oreslang_actor_HttpTextEcho_init',
                     '-Doreslang_actor_HttpWorker_receive_string=oreslang_actor_HttpTextEcho_receive_string',
+                    '-Doreslang_actor_HttpWorker_http_terminal=oreslang_actor_HttpTextEcho_http_terminal',
+                    '-Doreslang_actor_HttpWorker_http_execution_domain=oreslang_actor_HttpTextEcho_http_execution_domain',
+                    '-Doreslang_actor_HttpWorker_http_heap_slots=oreslang_actor_HttpTextEcho_http_heap_slots',
                     str(llvm / 'examples/native-http/server.cpp'),
                     str(llvm / 'src/main/cpp/oreslang/runtime/NativeHttpActorTurn.cpp'),
                     str(obj), *(str(output / f'{name}.o') for name in RUNTIME_OBJECTS),
@@ -120,9 +123,10 @@ def execute(binary, output, carriers):
                     or metrics['response_await_ready'] != count or metrics['response_await_failed']
                     or metrics['transport_errors'] or metrics['guest_scheduler_completed'] != 2 * count
                     or metrics['scheduler_carriers'] != carriers or metrics['pending_io_watches']
+                    or metrics['pending_timers'] or metrics['isolated_domains'] or metrics['isolated_carriers']
                     or metrics['transport_io_turns'] <= 0 or metrics['transport_control_turns'] <= 0
                     or metrics['scheduler_completed'] != metrics['guest_scheduler_completed']
-                        + metrics['transport_io_turns'] + metrics['transport_control_turns']):
+                        + metrics['transport_io_turns'] + metrics['transport_control_turns'] + metrics['transport_timer_turns']):
                 raise AssertionError(metrics)
             return count, metrics
         finally:
