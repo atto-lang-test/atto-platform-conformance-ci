@@ -33,7 +33,7 @@ export ORES_PARITY_LLVM_RUN='{artifact}'
 
 ### CI
 
-[`.github/workflows/program-fuzz.yml`](../../.github/workflows/program-fuzz.yml) builds `attoc` from a pinned `atto-source.rs` commit. It checks that the golden fixture is current, runs the JS and Rust tests (including the `rs` adapter smoke tests), then runs 300 fixed-seed programs on `rs`, avoiding the Boolean spellings the pinned compiler rejects, and `--fail-on-findings`. Receipts are uploaded as the `program-fuzz-receipts` artifact. It can be run manually with another seed and count. LLVM is `not_executed` in CI because it needs a CMake/LLVM build. Bump `ATTO_SOURCE_RS_SHA` deliberately: a new compiler can surface new findings.
+[`.github/workflows/program-fuzz.yml`](../../../../.github/workflows/program-fuzz.yml) builds `attoc` from a pinned `atto-source.rs` commit. It checks that the golden fixture is current, runs the JS and Rust tests (including the `rs` adapter smoke tests), then runs 300 fixed-seed programs on `rs`, avoiding the Boolean spellings the pinned compiler rejects, and `--fail-on-findings`. Receipts are uploaded as the `program-fuzz-receipts` artifact. It can be run manually with another seed and count. LLVM is `not_executed` in CI because it needs a CMake/LLVM build. Bump `ATTO_SOURCE_RS_SHA` deliberately: a new compiler can surface new findings.
 
 ### Keeping the two implementations identical
 
@@ -58,7 +58,7 @@ It deliberately excludes loops (the LLVM compiler rejects source loops without c
 
 ### Boolean operators (2026-12-26, generator v2)
 
-The language owner decided on 2026-12-19 that `&&` `||` `^^`, `and` `or` `xor`, and `And()` `Or()` `Xor()` are all Boolean operators. That overrides [`CANONICAL_BOOLEAN_OPERATORS_V1.md`](https://github.com/atto-lang/atto-spec/blob/main/docs/CANONICAL_BOOLEAN_OPERATORS_V1.md) on spelling only; [atto-spec#1086](https://github.com/atto-lang/atto-spec/pull/1086) is the draft that updates it. The oracle takes evaluation order from that document: and/or stop at the deciding operand, `Xor` evaluates both. The owner confirmed on 2026-12-26 that the word forms evaluate exactly like the punctuation.
+The language owner decided on 2026-12-19 that `&&` `||` `^^`, `and` `or` `xor`, and `And()` `Or()` `Xor()` are all Boolean operators. [`CANONICAL_BOOLEAN_OPERATORS_V1.md`](https://github.com/atto-lang/atto-spec/blob/main/docs/CANONICAL_BOOLEAN_OPERATORS_V1.md) records this since [atto-spec#1086](https://github.com/atto-lang/atto-spec/pull/1086), merged on 2026-12-31. The oracle takes evaluation order from that document: and/or stop at the deciding operand, `Xor` evaluates both. The owner confirmed on 2026-12-26 that the word forms evaluate exactly like the punctuation.
 
 | Spelling | Shape | `rs` `b66761aa5` (`main`, 2026-12-11, the CI pin) | `rs` `2245d1f38` (unpushed repair branch, 2026-12-26) | `llvm` `932a00030` (`main`, 2026-12-26) |
 | --- | --- | --- | --- | --- |
@@ -68,6 +68,8 @@ The language owner decided on 2026-12-19 that `&&` `||` `^^`, `and` `or` `xor`, 
 | `and` `or` | `logic-word` | rejected | agrees | rejected |
 | `xor` | `logic-word-xor` | rejected | rejected | rejected |
 | `^^` on bools | `logic-punct-xor` | rejected | rejected | rejected |
+
+These are the results of 2026-12-26. LLVM accepts every spelling since [atto-source.llvm#2502](https://github.com/atto-lang/atto-source.llvm/pull/2502), merged on 2026-12-31.
 
 With the rejected spellings avoided there was no disagreement: 300 programs on the pinned `rs`, 500 on the repair branch and 240 on LLVM. `atto-source.rs` `main` itself (`ab476295e`) did not compile on 2026-12-26, so it was not tested.
 
