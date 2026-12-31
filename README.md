@@ -2,6 +2,15 @@
 
 # atto-compilers-parity-testing
 
+## Guest execution requirements
+
+Every supported Atto deployment requires **full guest AOT**, including development, tests and debugging. OresVM hosts compiled code and owns scheduling, isolation and lifecycle. It must never interpret Atto source, AST, IR or bytecode. Every reachable path must work with JIT disabled. Reject unsupported programs before executable output.
+
+Only optional optimization of existing AOT code and authorized instrumentation of side effects (such as logging and tracing) may use JIT. Never use it for initial compilation, missing targets or recovery. Sealed builds disable JIT entirely. Preserve application effects and cleanup when probes are disabled, refused or removed. Qualify zero guest tracing GC and process zero GC independently.
+
+Test the same image, inputs and scheduler mode with JIT disabled first. Compare application output, errors, required effects, cancellation and cleanup separately from authorized telemetry. Preserve unsupported or unexecuted status when evidence is missing.
+
+
 Differential testing and behavioral parity verification across AttoLang compiler backends.
 
 ## Naming migration and language authority
@@ -61,3 +70,7 @@ The separate source-free inventory at contracts/v1/atto-backend-inventory-v1.jso
 Run node --test tests/atto-backend-inventory.test.mjs to deny missing/renamed backends, repo-ID spoofing, fabricated guest passes and zero-step CI impersonation. The older manifest.json and contracts/attolang-semantic-floor-v1/contract.json include historical Oreslang sources (not current AttoLang examples); they are not automatically a canonical Atto roster. The new test cross-checks PR #23's eleven-backend stdio/ADT matrix.
 
 All eleven source main branches were unprotected at the time of this audit. Ten backends' sampled latest CI jobs were zero-step and runner-unassigned (including the older Atto self-hosted run 44175114352), while no recent workflow was found for realtime. No compiled Atto guest parity was verified by these metadata checks. Future guest claims require identical .atto fixture blobs, source/toolchain identity, real executed test steps, nonzero runner identity, observed guest output, independent review and source export authorization.
+
+## Actor frontier source graphs
+
+The actor mailbox-sequencing and application-message-fencing legacy `.ores` graphs are unvalidated candidates with exact stdout and empty stderr oracles. The default inventory comprises 36 legacy programs, 18 positive multi-file checks and two negative probes (56 cases, 336 required-backend cells); inventory is not execution. Keep canonical `.atto` actor-critical inventory and independent backend evidence gates separate. Unsupported actor/async features, infrastructure failures and backend-specific rewrites never count as parity.
