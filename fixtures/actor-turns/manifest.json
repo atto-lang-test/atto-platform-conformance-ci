@@ -36,7 +36,7 @@
     },
     {
       "file": "await-commits.atto",
-      "rule": "Open: atto-spec does not say whether an await commits",
+      "rule": "atto-spec chapter 18, Commit: every await commits. Working choice, so the other result is accepted too",
       "allowed": [
         [
           "total 10",

@@ -7,7 +7,7 @@ Four small programs about what an actor keeps when it suspends or fails.
 | `failed-turn-send` | A turn sends 5 and then fails, so 5 must not be delivered. The next turn sends it. The sink gets 5 once |
 | `stale-read-serial` | Two receives each read a balance of 1, wait, then pay. In a `serial` actor only one pays |
 | `stale-read-concurrent` | The same code in an ordinary actor may pay twice. This is a bug in the program, not the backend |
-| `await-commits` | A `serial` actor moves 10 in two halves with an `await` between, and fails after the first. The specification [does not say](https://github.com/atto-lang/atto-spec/blob/main/proposals/await-commit-boundary-v1.md) whether the first half stays, so both results are accepted |
+| `await-commits` | A `serial` actor moves 10 in two halves with an `await` between, and fails after the first. The [working rule](https://github.com/atto-lang/atto-spec/blob/main/proposals/await-commit-boundary-v1.md) is that the first half stays. The owner has not confirmed it, so both results are accepted |
 
 `node run.mjs COMMAND [ARG...]` runs `COMMAND ARG... FILE` for each program and
 compares what it prints with the results allowed in `manifest.json`. `COMMAND`
