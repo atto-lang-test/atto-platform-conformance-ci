@@ -6,7 +6,7 @@ This page covers conformance work only.
 
 The first programs are in [`fixtures/actor-turns`](../../fixtures/actor-turns).
 The Lean and Rust prototypes that used to be here moved to
-[`lean/actors`](https://github.com/atto-lang/atto-formal-verification/tree/main/lean/actors)
+[`lean/actors`](https://github.com/atto-lang/atto-spec/tree/main/formal/verification/lean/actors)
 and [atto-model-checker.rs](https://github.com/atto-lang/atto-model-checker.rs#actor-models),
 where the results are stronger.
 
