@@ -40,7 +40,7 @@
       "expect": "exit",
       "exit": 42,
       "file": "future-await.atto",
-      "sourceGitBlobSha1": "63513b0aad5e5bb285a83023b0ab9d56dac89f03",
+      "sourceGitBlobSha1": "9053b647ab7c27db7c4cd17479723407aaf41db5",
       "confirmedBackends": []
     },
     {
