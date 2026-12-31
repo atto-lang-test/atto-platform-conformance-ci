@@ -8,7 +8,7 @@ Five small programs about what an actor keeps when it suspends or fails.
 | `stale-read-serial` | Two receives each read a balance of 1, wait, then pay. In a `serial` actor only one pays |
 | `stale-read-concurrent` | The same code in an ordinary actor may pay twice. This is a bug in the program, not the backend |
 | `await-commits` | A `serial` actor moves 10 in two halves with an `await` between, and fails after the first. Every [`await` commits](https://github.com/atto-lang/atto-spec/blob/main/proposals/await-commit-boundary-v1.md), so the first half stays |
-| `await-already-done` | The same, but the awaited work has already finished. The `await` commits all the same (proposed). Otherwise timing would decide what a failure undoes |
+| `await-already-done` | The same, but the awaited work has already finished. The `await` commits all the same. Otherwise timing would decide what a failure undoes |
 
 `node run.mjs COMMAND [ARG...]` runs `COMMAND ARG... FILE` for each program and
 compares what it prints with the results allowed in `manifest.json`. `COMMAND`

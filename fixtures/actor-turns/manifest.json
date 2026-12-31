@@ -46,7 +46,7 @@
     },
     {
       "file": "await-already-done.atto",
-      "rule": "atto-spec chapter 18, Commit: an await commits even when the receive does not pause (proposed)",
+      "rule": "atto-spec chapter 18, Commit: an await commits even when the receive does not pause",
       "allowed": [
         [
           "total 10",
