@@ -1,0 +1,31 @@
+name: Actor state machine prototypes
+on:
+  pull_request:
+    paths:
+      - 'docs/proposals/actor-state-machine/**'
+      - '.github/workflows/actor-state-machine-prototype.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and execute bounded model
+        run: |
+          rustup toolchain install 1.85.1 --profile minimal
+          rustc +1.85.1 --version
+          rustc +1.85.1 --edition=2021 --test docs/proposals/actor-state-machine/actor_model.rs -o /tmp/actor_model_test
+          /tmp/actor_model_test
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean and check proofs
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/leanprover/elan/v4.1.2/elan-init.sh -o /tmp/elan-init.sh
+          sh /tmp/elan-init.sh -y --default-toolchain leanprover/lean4:v4.19.0
+          "$HOME/.elan/bin/lean" --version
+          "$HOME/.elan/bin/lean" docs/proposals/actor-state-machine/Order.lean
+          "$HOME/.elan/bin/lean" docs/proposals/actor-state-machine/Ownership.lean
