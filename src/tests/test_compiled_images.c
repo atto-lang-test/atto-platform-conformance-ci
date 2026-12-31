@@ -18,6 +18,14 @@ static atto_native_image *load(const char *dir, const char *name) {
     snprintf(path, sizeof path, "%s/%s.image", dir, name);
     atto_status st = atto_native_image_load(path, NULL, "Counter", &image);
     if (st != ATTO_OK) { fprintf(stderr, "%s: %s\n", path, atto_status_name(st)); exit(1); }
+    /* Each image comes with the manifest its compiler wrote. */
+    char manifest[4096];
+    snprintf(path, sizeof path, "%s/%s.manifest", dir, name);
+    FILE *f = fopen(path, "r");
+    NEED(f != NULL);
+    size_t n = fread(manifest, 1, sizeof manifest, f);
+    fclose(f);
+    NEED(atto_native_image_describe(image, manifest, (uint32_t)n) == ATTO_OK);
     return image;
 }
 static atto_actor_id spawn(atto_native_image *image) {
@@ -62,6 +70,10 @@ int main(int argc, char **argv) {
     NEED(atto_native_publish(host, a, load(upgrade, "counter-v5-renamed")) == ATTO_E_STATE);
     NEED(atto_native_publish(host, a, load(upgrade, "counter-v4-schema")) == ATTO_OK);
     NEED(total(a, 1) == 17001);
+    char json[1024];
+    uint32_t length;
+    NEED(atto_actor_abi_json(sys, a, json, sizeof json, &length) == ATTO_OK);
+    NEED(strstr(json, "\"total\"") && strstr(json, "\"seen\""));
 
     /* Written blocks. v1 replies total*1000 + count*10 + scratch; v2 keeps the
      * sum and an average, and can go back. */

@@ -9,6 +9,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define ADDS_FIELD_SCHEMA "13884b6cfd702866" /* STATE_SEEN in the fixture */
+
 static int failures, checks;
 #define CHECK(c) do { checks++; if (!(c)) { failures++; fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #c); } } while (0)
 #define EQ(got, want) do { long long g_ = (long long)(got), w_ = (long long)(want); checks++; if (g_ != w_) { failures++; \
@@ -114,6 +116,60 @@ static void test_loading(void) {
     image = NULL;
     EQ(try_load("v1", digest, &image), ATTO_E_INVALID_ARG);
     CHECK(!image);
+}
+
+/* The text a compiler writes for the adds_field image, built from its parts so
+ * that each part can be damaged. */
+static uint32_t manifest(char out[1024], const char *head, const char *protocol, const char *fields) {
+    return (uint32_t)snprintf(out, 1024, "atto.actor.state-manifest.v1\n%s\nprotocol atto.actor.protocol.v1|Counter|%s\n"
+        "control atto.actor.control.v1|parent=runtime-root|child=Counter|emits=ready,stopped,panic|accepts=init,stop"
+        "|restart=new-incarnation\n%send\n", head, protocol, fields);
+}
+
+static void test_manifest(void) {
+    const char *head = "actor Counter 0 " ADDS_FIELD_SCHEMA " 2", *protocol = "on_message(int)->void",
+               *fields = "field total int mut const 0\nfield seen int mut const 5\n";
+    char text[1024];
+    atto_native_image *adds = load("adds_field");
+    static const struct { const char *head, *protocol, *fields; } wrong[] = {
+        {"actor Gauge 0 " ADDS_FIELD_SCHEMA " 2", NULL, NULL}, {"actor Counter 1 " ADDS_FIELD_SCHEMA " 2", NULL, NULL},
+        {"actor Counter 0 0000000000000000 2", NULL, NULL}, {"actor Counter 0 " ADDS_FIELD_SCHEMA " 1", NULL, NULL},
+        {NULL, "on_message(int)->int", NULL},
+        {NULL, NULL, "field total int mut const 0\nfield saw int mut const 5\n"},
+        {NULL, NULL, "field seen int mut const 5\nfield total int mut const 0\n"},
+        {NULL, NULL, "field total int let const 0\nfield seen int mut const 5\n"},
+        {NULL, NULL, "field total int mut const 0\nfield seen int mut const 6\n"},
+        {NULL, NULL, "field total int mut const 0\nfield seen int mut computed\n"},
+        {NULL, NULL, "field total int mut const 0\n"},
+    };
+    for (size_t i = 0; i < sizeof wrong / sizeof *wrong; ++i) {
+        uint32_t n = manifest(text, wrong[i].head ? wrong[i].head : head, wrong[i].protocol ? wrong[i].protocol : protocol,
+                              wrong[i].fields ? wrong[i].fields : fields);
+        EQ(atto_native_image_describe(adds, text, n), ATTO_E_ABI_MISMATCH);
+    }
+    uint32_t n = manifest(text, head, protocol, fields), last_field = n - (uint32_t)strlen("end\n");
+    for (uint32_t cut = 0; cut < last_field; ++cut) {      /* exact-size copies let ASan see an overread */
+        char *part = malloc(cut ? cut : 1);
+        memcpy(part, text, cut);
+        EQ(atto_native_image_describe(adds, part, cut), ATTO_E_ABI_MISMATCH);
+        free(part);
+    }
+    EQ(atto_native_image_describe(adds, text, n), ATTO_OK);
+    EQ(atto_native_image_describe(adds, text, n), ATTO_E_INVALID_ARG);
+
+    /* Names survive a migration into a described image. */
+    world w = begin();
+    atto_native_image *v1 = load("v1");
+    atto_actor_id a = spawn(w, v1);
+    char json[1024];
+    EQ(total(w, a, 2), 2);
+    EQ(atto_native_publish(w.host, a, adds), ATTO_OK);
+    EQ(total(w, a, 0), 2006);
+    EQ(atto_actor_abi_json(w.sys, a, json, sizeof json, &n), ATTO_OK);
+    CHECK(strstr(json, "\"total\"") && strstr(json, "\"seen\"") && !strstr(json, "field_"));
+    end(w);
+    atto_native_image_release(v1);
+    atto_native_image_release(adds);
 }
 
 static void test_messages_and_names(void) {
@@ -314,6 +370,7 @@ int main(int argc, char **argv) {
     if (argc != 2) { fprintf(stderr, "usage: %s <image directory>\n", argv[0]); return 2; }
     dir = argv[1];
     test_loading();
+    test_manifest();
     test_messages_and_names();
     test_faults();
     test_publish();

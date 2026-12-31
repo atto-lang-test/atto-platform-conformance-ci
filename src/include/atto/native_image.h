@@ -70,6 +70,15 @@ ATTO_API atto_status atto_native_image_load(const char *path, const uint8_t sha2
                                             const char *actor_type, atto_native_image **out);
 ATTO_API void        atto_native_image_release(atto_native_image *image);
 
+/*
+ * Give an image its real field names, from the manifest its compiler wrote
+ * (atto.actor.state-manifest.v1: oreslang-llvmc --actor-state-manifest=PATH, or
+ * the third argument of orescranelift emit-native-actor-image-v1). Call it once,
+ * right after loading. ATTO_E_ABI_MISMATCH if the text does not describe this
+ * image exactly; the image then stays usable without names.
+ */
+ATTO_API atto_status atto_native_image_describe(atto_native_image *image, const char *manifest, uint32_t length);
+
 /* Runs native actors in sys. Destroy it before sys. */
 ATTO_API atto_status atto_native_host_create(atto_system *sys, atto_native_host **out);
 ATTO_API void        atto_native_host_destroy(atto_native_host *host);
@@ -88,7 +97,8 @@ typedef struct {
     uint64_t max_heap_bytes;         /* 0 = 64 KiB */
     const char *message_type;        /* NULL = "Message" */
     const char *reply_type;
-    const char *const *field_names;  /* in field order, checked against the image; NULL = generated */
+    const char *const *field_names;  /* in field order, checked against the image. NULL = the image's
+                                      * manifest if it has one, else generated */
 } atto_native_options;
 
 ATTO_API atto_status atto_native_spawn(atto_native_host *host, atto_native_image *image, const char *name,

@@ -45,12 +45,20 @@ struct atto_native_image {
     const blocks *blocks;
     init_fn init;
     message_fn message;
+    char *type;
+    char *names[MAX_FIELDS];    /* from the manifest: all set, or all NULL */
 };
 
 static uint64_t fnv1a64(const char *s) {
     uint64_t h = UINT64_C(0xcbf29ce484222325);
     for (; *s; ++s) h = (h ^ (unsigned char)*s) * UINT64_C(0x100000001b3);
     return h;
+}
+
+static char *copy(const char *s) {
+    size_t n = strlen(s) + 1;
+    char *d = malloc(n);
+    return d ? memcpy(d, s, n) : NULL;
 }
 
 /* ---------------------------------------------------------------- SHA-256 */
@@ -286,6 +294,7 @@ atto_status atto_native_image_load(const char *path, const uint8_t expected[32],
     if (!image) { dlclose(library); return ATTO_E_NO_MEMORY; }
     atomic_init(&image->refs, 1);
     atto_status status = inspect(library, type, image);
+    if (status == ATTO_OK && !(image->type = copy(type))) status = ATTO_E_NO_MEMORY;
     if (status != ATTO_OK) { free(image); dlclose(library); return status; }
     *out = image; /* the library itself stays open for good */
     return ATTO_OK;
@@ -294,7 +303,61 @@ atto_status atto_native_image_load(const char *path, const uint8_t expected[32],
 static atto_native_image *retain(atto_native_image *image) { atomic_fetch_add(&image->refs, 1); return image; }
 
 void atto_native_image_release(atto_native_image *image) {
-    if (image && atomic_fetch_sub(&image->refs, 1) == 1) free(image);
+    if (!image || atomic_fetch_sub(&image->refs, 1) != 1) return;
+    for (int i = 0; i < (int)MAX_FIELDS; ++i) free(image->names[i]);
+    free(image->type);
+    free(image);
+}
+
+/* ---------------------------------------------------------------- manifest */
+
+/* Take one line of `text`, without its newline. A line that does not fit in
+ * out, or does not end, is refused: nothing in a real manifest is that long. */
+static int next_line(const char **text, const char *end, char out[512]) {
+    const char *stop = memchr(*text, '\n', (size_t)(end - *text));
+    size_t n = stop ? (size_t)(stop - *text) : 0;
+    if (!stop || n >= 512 || memchr(*text, 0, n)) return 0;
+    memcpy(out, *text, n);
+    out[n] = 0;
+    *text = stop + 1;
+    return 1;
+}
+
+static int hashed(const char *line, const char *key, uint64_t want) {
+    size_t n = strlen(key);
+    return strncmp(line, key, n) == 0 && fnv1a64(line + n) == want;
+}
+
+atto_status atto_native_image_describe(atto_native_image *image, const char *text, uint32_t length) {
+    if (!image || !text || image->names[0]) return ATTO_E_INVALID_ARG;
+    const char *end = text + length;
+    char line[512], want[512];
+    const descriptor *abi = &image->abi;
+    if (!next_line(&text, end, line) || strcmp(line, "atto.actor.state-manifest.v1") != 0) return ATTO_E_ABI_MISMATCH;
+    /* A manifest may describe several actors. Find ours by its exact line. */
+    snprintf(want, sizeof want, "actor %s %" PRIu64 " %016" PRIx64 " %" PRIu64, image->type, abi->flags,
+             abi->state_schema, abi->field_count);
+    do if (!next_line(&text, end, line)) return ATTO_E_ABI_MISMATCH; while (strcmp(line, want) != 0);
+    if (!next_line(&text, end, line) || !hashed(line, "protocol ", abi->protocol)
+        || !next_line(&text, end, line) || !hashed(line, "control ", abi->control)) return ATTO_E_ABI_MISMATCH;
+
+    char *names[MAX_FIELDS] = {0};
+    atto_status st = ATTO_OK;
+    for (uint64_t i = 0; st == ATTO_OK && i < abi->field_count; ++i) {
+        const field *f = &image->fields[i];
+        char name[512], start[40] = "computed";
+        if (f->has_constant) snprintf(start, sizeof start, "const %" PRId64, f->constant);
+        if (!next_line(&text, end, line) || sscanf(line, "field %511s", name) != 1 || fnv1a64(name) != f->name) {
+            st = ATTO_E_ABI_MISMATCH;
+            break;
+        }
+        int n = snprintf(want, sizeof want, "field %s int %s %s", name, f->writable ? "mut" : "let", start);
+        if (n < 0 || (size_t)n >= sizeof want || strcmp(line, want) != 0) st = ATTO_E_ABI_MISMATCH;
+        else if (!(names[i] = copy(name))) st = ATTO_E_NO_MEMORY;
+    }
+    if (st == ATTO_OK) memcpy(image->names, names, sizeof names);
+    else for (uint64_t i = 0; i < abi->field_count; ++i) free(names[i]);
+    return st;
 }
 
 /* ---------------------------------------------------------------- migration */
@@ -380,12 +443,6 @@ struct atto_native_host {
     size_t count, sweep_at;
 };
 
-static char *copy(const char *s) {
-    size_t n = strlen(s) + 1;
-    char *d = malloc(n);
-    return d ? memcpy(d, s, n) : NULL;
-}
-
 static void actor_free(actor *a) {
     atto_native_image_release(a->image);
     atto_native_image_release(a->pending);
@@ -443,6 +500,7 @@ static atto_status build_protocol(const atto_native_image *image, uint32_t versi
     if (st == ATTO_OK && reply) st = atto_protocol_sends(p, reply, "i64");
     if (st == ATTO_OK) st = atto_protocol_state(p, version);
     if (st == ATTO_OK) st = atto_protocol_on_start(p, "unit");
+    if (!names && image->names[0]) names = (const char *const *)image->names;
     for (uint32_t i = 0; st == ATTO_OK && i < image->abi.field_count; ++i) {
         char generated[32];
         snprintf(generated, sizeof generated, "field_%016" PRIx64, image->fields[i].name);

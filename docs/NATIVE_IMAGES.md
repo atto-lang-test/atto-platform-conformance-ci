@@ -11,7 +11,8 @@ expose it yet.
 ## Build an image
 
 ```sh
-orescranelift emit-native-actor-image-v1 counter.atto counter.o   # or compile LLVM's IR to counter.o
+orescranelift emit-native-actor-image-v1 counter.atto counter.o counter.manifest
+# or: oreslang-llvmc --target=host --actor-state-manifest=counter.manifest counter.atto, then compile the IR
 cc -shared -fPIC -Isrc/include counter.o src/native_image_stub.c -o counter.so
 ```
 
@@ -40,6 +41,12 @@ for (atto_turn_id turn; atto_next_turn(system, &turn) == ATTO_OK;)
     if (atto_native_run_turn(host, turn) == ATTO_E_NO_SUCH_ACTOR)
         run_my_own_actor(turn);
 ```
+
+An image holds only hashes of its field names. Pass the manifest its compiler
+wrote to `atto_native_image_describe` right after loading, and actors show their
+real names, also after a migration. A manifest that does not match the image is
+refused. The manifest does not say whether the actor replies, so `reply_type`
+stays the caller's to give.
 
 `atto_native_publish(host, counter, next)` gives the live actor new code.
 
