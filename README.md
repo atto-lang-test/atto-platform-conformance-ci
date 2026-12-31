@@ -2,6 +2,20 @@
 
 # atto-platform-conformance
 
+## Guest execution requirements
+
+Execution modes differ by backend ([decision](https://github.com/atto-lang/atto-spec/blob/main/decisions/2026-12-31-backend-execution-modes.md)):
+
+- **atto-source.graal:** Truffle on GraalVM, on the JVM or in a Native Image, counts as guest execution. Guest code may be interpreted and then optimized while it runs.
+- **atto-source.java:** the direct compiler follows the full guest AOT rule below. Its remaining Truffle evaluator is reported as Truffle.
+- **.NET:** build-time IL is the current path. The Dynamic Language Runtime is allowed.
+- **Every other backend:** full guest AOT, including development, tests and debugging. No interpretation of Atto source, AST, IR or bytecode, and no first-use compilation or fallback.
+
+Receipts name the mode that ran. A Truffle run never counts as full guest AOT. Builds that claim full guest AOT must work with JIT disabled, and sealed builds forbid interpreters and JIT on every backend. In every mode, reject unsupported programs before running them and preserve application effects and cleanup. Qualify zero guest tracing GC and process zero GC independently.
+
+Where full guest AOT is claimed, test the same image, inputs and scheduler mode with JIT disabled first. Compare application output, errors, required effects, cancellation and cleanup separately from authorized telemetry. Preserve unsupported or unexecuted status when evidence is missing.
+
+
 Cross-platform conformance tests for AttoLang compiler and runtime implementations.
 
 ## Real compiler evidence adapter (proposed integration)
@@ -118,6 +132,151 @@ node tests/typed-patterns-cross-backend-guests.mjs forge-native
 ```
 
 The runner produces a machine-readable receipt **only after all eight compiled guests truly execute**. It will reject a missing or failed fresh compiler build, a prebuilt-compiler override, an unpinned or dirty compiler tree, incorrect output, or failed overflow checks. Hashes attest the just-built compiler executable, not merely the source inputs. Java, LLVM, .NET and the other backend roles have not yet supplied a compatible compiler adapter, and must remain `NOT_EXECUTED`. A passing host-only registry integrity test is **not** this execution proof.
+
+See [the real compiler evidence policy](docs/REAL_COMPILER_EVIDENCE.md). The report must come from an independently reviewed real compiler run; the JSON adapter itself cannot authenticate an external run, and **a passing schema check does not demonstrate language correctness or parity**.
+
+## Universal tree-shaking receipt
+
+The repository carries the versioned `oreslang.reachability/1` contract and a
+fail-closed verifier for backend-neutral tree-shaking receipts. See
+[`docs/TREE_SHAKING_CONTRACT.md`](docs/TREE_SHAKING_CONTRACT.md).
+
+```sh
+node bin/verify-reachability-manifest.mjs /path/to/reachability.json
+```
+
+A valid receipt proves only the shape and internal consistency of reachability
+evidence. Final artifact/synthesis inspection is still required to prove the
+dead implementation was physically omitted.
+
+## Platform capability promotion receipts
+
+The six `oreslang-platform.*` targets now have a shared evidence contract:
+[`contracts/platform-capabilities-v1.json`](contracts/platform-capabilities-v1.json).
+Use `bin/verify-platform-capability-receipt.mjs` to reject zero-step workflows,
+host stubs mislabeled as compiler guests, repository/platform substitution, and
+target/physical claims without the required evidence. See
+[`docs/PLATFORM_CAPABILITY_PROMOTION.md`](docs/PLATFORM_CAPABILITY_PROMOTION.md).
+
+## Candidate state-container and virtual-actor declarations
+
+[`contracts/state-container-virtual-actor-v1.json`](contracts/state-container-virtual-actor-v1.json) records 20 proposed compile/runtime oracles for `define state container` and `define virtual actor`. All backend results are **NOT_EXECUTED**. The Node contract tests validate fixture completeness and evidence labels only; they do not compile or execute guest programs. The Java reference parser has a separate fail-closed admission branch pending actual ownership and virtual-activation lowering. `define grain` is not an accepted alias.
+
+## AttoLang JVM/.NET host import contract (source-only)
+
+The [host-interop-v0 contract](contracts/host-interop-v0/README.md) pins ten
+canonical `.atto` fixture blobs and fourteen positive/negative, backend-qualified
+import oracles. Both compiler backends currently report **NOT_EXECUTED**
+until exact-head real JVM/.NET Native AOT guest execution and negative
+capability admission receipts exist. `npm test` validates only the versioned
+manifest and fixture identity.
+
+## Current deliverable
+
+- Versioned fixture manifest and minimal positive/negative .ores sources targeting **six compiler backends** (`java`, `llvm`, `net`, `wasm`, `forge`, `js`); this is a target inventory, not a parity claim.
+- Safe subprocess-based command runner with an argv template; no shell interpolation. JavaScript is a source-check-only target pending independent ESM runtime evidence.
+- Executable harness unit tests (using a **fake checker** to verify the harness only).
+- Explicit status: unconfigured, verified, mismatch, spawn failure, timeout.
+- CI tests the harness. It does **not** claim Java/LLVM/.NET/Wasm/Forge feature parity without configured real compiler binaries, exact revisions and independently reviewed provenance.
+
+## Examples
+
+~~~sh
+npm test
+# A compiler that supports a non-executing --check mode:
+node bin/conformance.mjs --backend=java --argv='["/absolute/path/to/java","-jar","/path/to/compiler.jar","--check","{file}"]' --source-sha=FULL_COMMIT_SHA --require
+# A separate exact-head native compiler:
+node bin/conformance.mjs --backend=llvm --argv='["/absolute/path/to/oreslang-llvmc","{file}"]' --source-sha=FULL_COMMIT_SHA --require
+~~~
+
+The harness now reads bounded regular fixture bytes through verified file
+descriptors and **seals the entire suite in a private temporary snapshot before
+launching the first compiler**. Each fixture's SHA-256 records the exact copied
+input supplied to the subprocess; it never reopens a mutable checkout path
+while compiling. Symlinks, hardlinks and oversized inputs are rejected. This
+improves local test provenance but does not attest that the caller-declared
+source commit built the compiler or turn a compiler into a sandbox. The harness
+re-hashes sealed fixture bytes before and after each compiler invocation, failing
+on detected tampering (including same-UID chmod/rewrite attacks on a later case).
+This is **detection, not immutable filesystem enforcement**: an adversarial
+compiler running with the same user permissions can race or restore bytes, so
+untrusted executables still require an independently enforced sandbox. Binary
+hashing reads in bounded 64-KiB chunks and refuses executable files above
+512 MiB; binary hashes remain local receipts rather than reproducible-build
+attestations.
+
+The first argv token must be an **absolute executable path** (never a PATH lookup), and the placeholder {file} is replaced with an absolute fixture path. Provide the exact committed compiler binary/revision. The harness records SHA-256 hashes of the executable and each fixture. The user-provided source commit SHA is explicitly marked **declared, not cryptographically attested to the compiler binary**; include independent build provenance to prove the relationship. The harness does **not** install/checkout compiler source or infer that one backend supports another backend's features.
+
+When no backend command is supplied, the run exits non-success with explicit UNCONFIGURED status if --require is used. Without --require it can emit an explicit skipped summary for discovery; that is **not** a passing parity report. CI only exercises harness self-tests.
+
+## Ownership and future steps
+1. Pin compilation frontend/host revisions, profile registry contract and all fixture hashes.
+2. Feed actual Java and LLVM non-executing check entrypoints into this harness; verify positive and negative cases.
+3. Add runtime-output cases only after explicit backend support; compare typed values, actor messages, ownership, async and resource limits.
+4. Add Wasm compile+instantiate and browser tests once the compiler emits actual AttoLang guest modules.
+5. Extend environment-header fixtures when Java PR #586 is merged and LLVM implements equivalent checks.
+6. Publish provenance (platform, toolchain, source/tree commit, raw logs, status) for each real evidence run.
+
+**Security**: never mirror private compiler source into public repos. Same-org private GitHub repositories are not automatically readable with the test repo GITHUB_TOKEN. Use authorized credentials or approved private exact-tree CI mirroring; keep SHA evidence and delete temporary mirrors.
+
+### Mandatory pre-copy private-carrier gate
+
+Git blob identity is only an **integrity** proof. It does not authorize publication.
+Before invoking *any* GitHub write, copying a private blob, creating test refs or
+uploading a build artifact, the trusted mirror orchestrator must run:
+
+```sh
+export GH_TOKEN="token-with-read-metadata-on-both-repositories"
+export ORES_APPROVED_PRIVATE_MIRRORS="akrion-sim/akrion-sim-e2e"
+node bin/private-mirror-publish.mjs \
+  ores-truffle-oreslang/oreslang-source.java \
+  SOURCE_COMMIT_SHA40 \
+  akrion-sim/akrion-sim-e2e \
+  DESTINATION_BASE_COMMIT_SHA40 \
+  snapshots/source-sha \
+  ci/private-immutable-source-proof
+```
+
+The **publisher** performs the same GitHub-verified visibility and allowlist
+checks *inside* its GitHub blob/tree/commit/ref write path. It pins an exact
+source commit, checks the recursive tree and individual blob SHA values, and
+creates only a **new isolated CI branch** (never overwrites an existing ref,
+main branch or an unapproved destination). Visibility is rechecked before
+every GitHub object/ref mutation. It cannot promise a truly atomic check-and-
+write with GitHub visibility changes; keep source/destination visibility
+admin privileges tightly controlled and revalidate before each run.
+
+The standalone `require-private-mirror.mjs` is available for diagnostics,
+but running that preflight by itself **does not** authorize a subsequent
+unprotected git push. Do not use generic copy/push commands in place of the
+guarded publisher.
+
+The CLI fails closed unless the source and destination both resolve as
+GitHub-verified **private** repositories and the destination is explicitly
+allowlisted, not archived and writable by the credential. A 403, missing token,
+unknown visibility, non-approved repo, `internal` or `public` destination, and
+malformed metadata are all failures. Do not print the token, copy source on
+failure, or "retry" by switching to a public carrier.
+
+Do not allow a workflow that runs only *after* a push to substitute for
+the mandatory **before-copy** admission decision. Execute the gate immediately
+before the mirror operation, using trusted credentials and a locked-down
+destination whose privacy cannot change independently during the copy. This
+preflight is not a cure for historically exposed Git objects; incident response
+and GitHub Support may be required. See
+[security incident #22](https://github.com/ores-truffle-oreslang/oreslang-platform-conformance/issues/22).
+
+See https://ores-truffle-oreslang.github.io/logs/2/
+
+### Experimental JS checker target
+
+Once the JS compiler source and Node 22+ executable are available in an **authorized, private** CI checkout at exact revisions, the JS subset can run:
+
+```sh
+node bin/conformance.mjs --backend=js --argv='["/absolute/path/to/node","/absolute/path/to/oreslang-source.js/bin/oreslang-jsc.mjs","--program-v2","--check","{file}"]' --source-sha=EXACT_JS_SOURCE_COMMIT_SHA --require
+```
+
+This is a **source acceptance/rejection gate**, not a runtime test. `verified` means the two compiler-check subprocess cases met the narrow source-check expectations, **not** that any emitted JS was executed. See `docs/MATRIX.md` for the required runtime, compiler provenance, and cross-backend parity gates.
 
 
 ## JS backend target inventory (NOT EXECUTED)
@@ -411,6 +570,14 @@ proof, and do not silently substitute a host-only or source-only canary.
 
 Every listed backend is currently `not_executed`; this does NOT compile Atto sources, produce guest artifacts, or establish unsafe-call support. Cases containing proposed `RawPointer<T>`, native intrinsics and grants require ABI definitions before executable compiler parity can be claimed. The normative contract is [atto-spec unsafe v1](https://github.com/atto-lang/atto-spec/blob/feat/unsafe-block-contract-v1-20261119/language/unsafe-blocks-v1.md).
 
+## Grouped class and struct methods (NOT_EXECUTED)
+
+The [impl registry](contracts/grouped-impl-v1.json) pairs 11 expected successes with 14 rejections. Run each [source](fixtures/grouped-impl-v1/) independently. Check source integrity from the repository root with `sha256sum -c fixtures/grouped-impl-v1/SHA256SUMS`.
+
+Use the mixed class compatibility profile only for the four Counter controls returning 20. Compare explicit, grouped, split and reversed declarations for identical receiver resolution and guest results. Under namespace completion a full class is closed. The distributed class and value struct controls return 42. Compare the struct pair for unchanged layout and absence of identity allocation. Both structural spellings must accept the same public method without a nominal declaration. Check nominal interface and trait admission separately.
+
+[Spec proposal](https://github.com/atto-lang/atto-spec/pull/1090) · [Rust/Wasm subset](https://github.com/atto-lang/atto-source.rs/pull/2323). Prior receiver receipts do not qualify these sources.
+
 ## Interface/trait receiver conformance target matrix
 
 [Unified `implements` receiver conformance v1](contracts/implements-receiver-conformance-v1.json) carries 29 proposed AttoLang source programs covering actor/class/struct implementation, out-of-line `mtd`, inherited/default methods and fail-closed contracts. [Host-only Node test](tests/implements-receiver-conformance-v1.test.mjs) validates the registry. **The 29 portable registry cases remain NOT_EXECUTED.** A separately scoped [executed Rust native compiler → WebAssembly guest receipt](evidence/implements-rs-native-guest-20261119.json) records 42 SHA-matched compiler-crate files, 15 isolated Rust tests, 63 real compiler tests, one compiled guest returning 42n, and three negative no-artifact compilations on [successful private runner #44453297940](https://github.com/usa-acc/atto-ci/actions/runs/44453297940). This is **not** actor/struct guest ABI verification or cross-backend parity. See [atto-spec contract](https://github.com/atto-lang/atto-spec/blob/feat/implements-receiver-contract-v1-20261118/language/implements-receiver-conformance-v1.md).
@@ -469,7 +636,7 @@ This is **not** native AttoLang codec execution or five-backend runtime parity e
 
 ### Optional real H.264 host-codec integration
 
-`tests/media-replay-ffmpeg-v1.test.mjs` generates 30 Annex-B H.264 frames using FFmpeg `libx264` with repeated SPS/PPS and IDR every 10 frames. It checks byte-identical replay after network interruption, decodes all 30 frames via `ffprobe`, and independently decodes 10 frames after a verified IDR restart. On hosts without FFmpeg/libx264/ffprobe it **reports an explicit skipped/unsupported case**, never a codec success. The local Node 22 test was actually executed against FFmpeg 7.1.5; this does not establish an Oreslang guest codec implementation.
+`tests/media-replay-ffmpeg-v1.test.mjs` generates 30 Annex-B H.264 frames using FFmpeg `libx264` with repeated SPS/PPS and IDR every 10 frames. It checks byte-identical replay after network interruption, decodes all 30 frames via `ffprobe`, and independently decodes 10 frames after a verified IDR restart. On hosts without FFmpeg/libx264/ffprobe it **reports an explicit skipped/unsupported case**, never a codec success. The local Node 22 test was actually executed against FFmpeg 7.1.5; this does not establish an AttoLang guest codec implementation.
 
 ## New proposed contracts
 
@@ -485,7 +652,7 @@ Normative proposal: [atto-spec #574](https://github.com/atto-lang/atto-spec/pull
 exhaustiveness, payload, zero-GC and actor-wire boundaries. Its
 [14 Git-blob-pinned positive/negative fixtures](contracts/enum-semantics-v1.json)
 cover Java, LLVM, Wasm, .NET and Forge as a **target** inventory.
-The Node fixture-integrity tests do not compile Oreslang, and no backend is
+The Node fixture-integrity tests do not compile AttoLang, and no backend is
 marked confirmed until real exact-source compiler checks and guest execution
 produce independently reviewable evidence. Enum methods and full portable
 wire codecs remain separate implementation/verification gates.
@@ -493,3 +660,7 @@ wire codecs remain separate implementation/verification gates.
 ## AOT / zero-GC controlled-dynamism contract
 
 See [Executable backend conformance review gate](docs/AOT_ZERO_GC_CONTROLLED_DYNAMISM_V1.md) for proposed closed-world AOT admission, statically generated proxies, ownership/reclamation, compile-before-IR rejection and immutable per-backend execution evidence. This is a target; it is not proof of compiler support.
+
+## Runtime deadlock obligations contract
+
+[runtime-deadlock-obligations-v1.json](contracts/runtime-deadlock-obligations-v1.json) records 29 runtime obligations (R1–R29) from [atto-spec runtime deadlock obligations v1](https://github.com/atto-lang/atto-spec/blob/main/language/runtime-deadlock-obligations-v1.md): epoch-fenced wait tickets, cycle rejection with a witness, one lease-suspension diagnostic, non-suspending send with effect-system proof, generation-fenced replies, affine protocol handles, turn and reentrancy rules, structured scope parent edges, mandatory supervision intensity and ordered shutdown, typed deadlines, cancellation, fairness and wait-queue admission, telemetry, blocked-dump, deterministic single-thread explorer, remote wait boundary, STM, protocol duality and progress checking, model-checked standard-library protocols, a Ravenscar-style verified profile, blocking-call admission and carrier-exhaustion detection, lifecycle waits as wait-graph nodes (readiness, activation, drain, upgrade, migration), wakeup integrity and lane separation, resource and quota waits with fail-closed graph budgets, livelock classification and bounded teardown without self-join. It extends [cooperative-deadlock-v1.json](contracts/cooperative-deadlock-v1.json). Every backend row (java, llvm, forge, cranelift, net, wasm, rs, js) starts `NOT_EXECUTED`; the [registry integrity test](tests/runtime-deadlock-obligations-v1.test.mjs) checks structure only and does not execute a compiler or guest.
