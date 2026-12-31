@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -39,12 +40,14 @@ test("different suites with the same case_id do not collide", () => {
   assert.deepEqual(findDivergences(report), []);
 });
 
+const HARNESS_ROOT = fileURLToPath(new URL("..", import.meta.url));
+
 test("CLI exits 1 on divergence and 0 on agreement", () => {
   const dir = mkdtempSync(join(tmpdir(), "parity-div-"));
   const bad = join(dir, "bad.json");
   writeFileSync(bad, JSON.stringify({ schema_version: 2, records: [rec("01", "llvm", "pass"), rec("01", "java", "expected_reject")] }));
   const good = join(dir, "good.json");
   writeFileSync(good, JSON.stringify({ schema_version: 2, records: [rec("01", "llvm", "pass"), rec("01", "java", "pass")] }));
-  assert.equal(spawnSync("node", ["tools/parity-divergence-check.mjs", bad], { encoding: "utf8" }).status, 1);
-  assert.equal(spawnSync("node", ["tools/parity-divergence-check.mjs", good], { encoding: "utf8" }).status, 0);
+  assert.equal(spawnSync("node", ["tools/parity-divergence-check.mjs", bad], { encoding: "utf8", cwd: HARNESS_ROOT }).status, 1);
+  assert.equal(spawnSync("node", ["tools/parity-divergence-check.mjs", good], { encoding: "utf8", cwd: HARNESS_ROOT }).status, 0);
 });
