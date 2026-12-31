@@ -28,3 +28,4 @@ jobs:
           sh /tmp/elan-init.sh -y --default-toolchain leanprover/lean4:v4.19.0
           "$HOME/.elan/bin/lean" --version
           "$HOME/.elan/bin/lean" docs/proposals/actor-state-machine/Order.lean
+          "$HOME/.elan/bin/lean" docs/proposals/actor-state-machine/Ownership.lean
