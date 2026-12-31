@@ -1118,6 +1118,150 @@
       ],
       "expect": "fail",
       "text": "expected INT"
+    },
+    {
+      "source": "compose-susp-lambda.atto",
+      "plan_ids": [
+        "C01"
+      ],
+      "expect": "stdout",
+      "text": "[11, 12, 13]"
+    },
+    {
+      "source": "compose-susp-block-lambda.atto",
+      "plan_ids": [
+        "C01"
+      ],
+      "expect": "stdout",
+      "text": "[11, 12, 13]"
+    },
+    {
+      "source": "compose-task-lambda.atto",
+      "plan_ids": [
+        "C01"
+      ],
+      "expect": "stdout",
+      "text": "[11, 12, 13]"
+    },
+    {
+      "source": "compose-module-susp.atto",
+      "plan_ids": [
+        "C01"
+      ],
+      "expect": "stdout",
+      "text": "[11, 12, 13]"
+    },
+    {
+      "source": "compose-method-lambda.atto",
+      "plan_ids": [
+        "C01"
+      ],
+      "expect": "stdout",
+      "text": "[11, 12, 13]"
+    },
+    {
+      "source": "compose-steps-mixed.atto",
+      "plan_ids": [
+        "C01"
+      ],
+      "expect": "stdout",
+      "text": "[1, 2, 13]"
+    },
+    {
+      "source": "compose-stage-susp-lambda.atto",
+      "plan_ids": [
+        "C01"
+      ],
+      "expect": "stdout",
+      "text": "21112"
+    },
+    {
+      "source": "compose-stage-stream-fold.atto",
+      "plan_ids": [
+        "C01"
+      ],
+      "expect": "stdout",
+      "text": "72"
+    },
+    {
+      "source": "compose-all-of-folds.atto",
+      "plan_ids": [
+        "C01"
+      ],
+      "expect": "stdout",
+      "text": "[3, 5]"
+    },
+    {
+      "source": "typed-worker-input.atto",
+      "plan_ids": [
+        "C02"
+      ],
+      "expect": "fail",
+      "text": "has type INT but expected STRING"
+    },
+    {
+      "source": "typed-susp-worker-input.atto",
+      "plan_ids": [
+        "C02"
+      ],
+      "expect": "fail",
+      "text": "has type INT but expected STRING"
+    },
+    {
+      "source": "typed-stage-output.atto",
+      "plan_ids": [
+        "C02"
+      ],
+      "expect": "fail",
+      "text": "has type INT but expected STRING"
+    },
+    {
+      "source": "typed-map-result.atto",
+      "plan_ids": [
+        "C02"
+      ],
+      "expect": "fail",
+      "text": "expected ListType[element=STRING]"
+    },
+    {
+      "source": "typed-parallel-result.atto",
+      "plan_ids": [
+        "C02"
+      ],
+      "expect": "fail",
+      "text": "expected ListType[element=STRING]"
+    },
+    {
+      "source": "effect-stream-map.atto",
+      "plan_ids": [
+        "C03"
+      ],
+      "expect": "fail",
+      "text": "E_EFFECT"
+    },
+    {
+      "source": "effect-future-map.atto",
+      "plan_ids": [
+        "C03"
+      ],
+      "expect": "fail",
+      "text": "E_EFFECT"
+    },
+    {
+      "source": "effect-local-erasure.atto",
+      "plan_ids": [
+        "C03"
+      ],
+      "expect": "fail",
+      "text": "E_EFFECT"
+    },
+    {
+      "source": "capture-shared-mutable.atto",
+      "plan_ids": [
+        "C04"
+      ],
+      "expect": "fail",
+      "text": "E_MOVED"
     }
   ],
   "backends": {
