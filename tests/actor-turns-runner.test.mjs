@@ -18,6 +18,8 @@ test('rejects a message sent by a failed turn', () => {
 });
 test('rejects a serial actor that pays twice', () =>
   assert.match(run("console.log('paid 1\\npaid 2')").stdout, /FAIL stale-read-serial/));
+test('rejects an await that does not commit', () =>
+  assert.match(run(good.replace('total 0', 'total 10')).stdout, /FAIL await-commits/));
 test('a backend that prints nothing or does not exist fails', () => {
   assert.equal(run('').status, 1);
   assert.equal(spawnSync(process.execPath, [runner, '/nonexistent']).status, 1);

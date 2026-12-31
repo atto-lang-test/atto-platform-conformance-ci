@@ -36,15 +36,21 @@
     },
     {
       "file": "await-commits.atto",
-      "rule": "atto-spec chapter 18, Commit: every await commits. Working choice, so the other result is accepted too",
+      "rule": "atto-spec chapter 18, Commit: every await commits (S-67)",
       "allowed": [
         [
           "total 10",
           "total 0"
-        ],
+        ]
+      ]
+    },
+    {
+      "file": "await-already-done.atto",
+      "rule": "atto-spec chapter 18, Commit: an await commits even when the receive does not pause (proposed)",
+      "allowed": [
         [
           "total 10",
-          "total 10"
+          "total 0"
         ]
       ]
     }
