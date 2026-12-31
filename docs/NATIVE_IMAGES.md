@@ -5,8 +5,8 @@ compiled to machine code. They share one `atto_system` with actors written in
 other languages: same mail, budgets, faults and CONTROL notices. It is a layer
 on the public API, and `actor.c` does not know about it.
 
-Scope: int state, int mail, Linux and macOS. The nine language bindings do not
-expose it yet.
+Scope: int state, int mail, Linux and macOS. Python can use it. The other eight
+language bindings cannot yet.
 
 ## Build an image
 
@@ -49,6 +49,22 @@ refused. The manifest does not say whether the actor replies, so `reply_type`
 stays the caller's to give.
 
 `atto_native_publish(host, counter, next)` gives the live actor new code.
+
+## From Python
+
+```python
+import atto_actors as atto
+
+rt = atto.Runtime()
+image = rt.load_image("counter.so", "Counter", manifest="counter.manifest")
+counter = rt.spawn_native("counter", image, message="Add", reply="Total")
+rt.call(counter, "Add", 5)          # ("Total", 5)
+
+rt.publish(counter, rt.load_image("counter-v2.so", "Counter", manifest="counter-v2.manifest"))
+```
+
+Native and Python actors share the runtime. They message each other, and
+`run()` serves both.
 
 ## How image behavior maps
 

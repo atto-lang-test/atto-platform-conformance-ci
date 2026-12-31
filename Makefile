@@ -19,7 +19,7 @@ else
 endif
 STLIB := $(BUILD)/libatto_actor.a
 
-.PHONY: all test test-asan test-tsan test-langs clean
+.PHONY: all images test test-asan test-tsan test-langs clean
 all: $(SHLIB) $(STLIB)
 
 $(BUILD)/actor.o: src/actor.c src/include/atto/actor.h | $(BUILD)
@@ -52,6 +52,8 @@ IMAGE_CC = $(CC) -std=c11 -Wall -Wextra -Werror -fPIC -shared -Isrc/include
 ifeq ($(UNAME),Darwin)
   ALLOW_UNDEFINED = -undefined dynamic_lookup
 endif
+
+images: $(IMAGES)/.built
 
 $(IMAGES)/.built: src/tests/native_image_fixture.c src/native_image_stub.c src/include/atto/native_image.h Makefile
 	rm -rf $(IMAGES) && mkdir -p $(IMAGES)

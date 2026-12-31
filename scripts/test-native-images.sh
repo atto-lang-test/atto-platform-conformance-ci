@@ -48,4 +48,11 @@ for running in llvm cranelift; do
   done
 done
 settle "${pids[@]}"
+# The same images from Python, next to a Python actor.
+make -s -C "$root" all
+for compiler in llvm cranelift; do
+  ATTO_COMPILED_IMAGES="$work/$compiler" python3 "$root/langs/python/tests/test_native_images.py" -q CompiledImages \
+    2>"$work/python.out" || { cat "$work/python.out" >&2; fail "python with $compiler images"; }
+  echo "COMPILED_IMAGE_PYTHON_PASS compiler=$compiler"
+done
 echo NATIVE_IMAGES_POLYGLOT_HOST_V1_PASS
