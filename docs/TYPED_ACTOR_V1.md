@@ -39,9 +39,9 @@ mailbox execution remain **NOT_EXECUTED**.
 
 ## Bounded bool mailbox and `sends never` compiler parity (2026-11-19)
 
-**Update (2026-12-31):** the program names its field directly, which only a
-`define serial actor` may do, so the copy here now says `serial` (Git blob
-`f4b0e57da0e9cdeec052286314a9569762df2369`). The paragraphs below describe the
+**Update (2026-12-31):** every actor reaches its state through `handle_state`, so
+the copy here now uses guards (Git blob
+`2634cf6fdb1d8bb74ded3eb9d6d0339a8d73300b`). The paragraphs below describe the
 earlier version, which is also the one the JS run executed.
 
 `fixtures/typed-actor-bool-v1/actor-bool-never-parity-v1.atto` was
