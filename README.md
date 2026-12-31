@@ -4,11 +4,16 @@
 
 ## Guest execution requirements
 
-Every supported Atto deployment requires **full guest AOT**, including development, tests and debugging. OresVM hosts compiled code and owns scheduling, isolation and lifecycle. It must never interpret Atto source, AST, IR or bytecode. Every reachable path must work with JIT disabled. Reject unsupported programs before executable output.
+Execution modes differ by backend ([decision](https://github.com/atto-lang/atto-spec/blob/main/decisions/2026-12-31-backend-execution-modes.md)):
 
-Only optional optimization of existing AOT code and authorized instrumentation of side effects (such as logging and tracing) may use JIT. Never use it for initial compilation, missing targets or recovery. Sealed builds disable JIT entirely. Preserve application effects and cleanup when probes are disabled, refused or removed. Qualify zero guest tracing GC and process zero GC independently.
+- **atto-source.graal:** Truffle on GraalVM, on the JVM or in a Native Image, counts as guest execution. Guest code may be interpreted and then optimized while it runs.
+- **atto-source.java:** the direct compiler follows the full guest AOT rule below. Its remaining Truffle evaluator is reported as Truffle.
+- **.NET:** build-time IL is the current path. The Dynamic Language Runtime is allowed.
+- **Every other backend:** full guest AOT, including development, tests and debugging. No interpretation of Atto source, AST, IR or bytecode, and no first-use compilation or fallback.
 
-Test the same image, inputs and scheduler mode with JIT disabled first. Compare application output, errors, required effects, cancellation and cleanup separately from authorized telemetry. Preserve unsupported or unexecuted status when evidence is missing.
+Receipts name the mode that ran. A Truffle run never counts as full guest AOT. Builds that claim full guest AOT must work with JIT disabled, and sealed builds forbid interpreters and JIT on every backend. In every mode, reject unsupported programs before running them and preserve application effects and cleanup. Qualify zero guest tracing GC and process zero GC independently.
+
+Where full guest AOT is claimed, test the same image, inputs and scheduler mode with JIT disabled first. Compare application output, errors, required effects, cancellation and cleanup separately from authorized telemetry. Preserve unsupported or unexecuted status when evidence is missing.
 
 
 Cross-platform conformance tests for AttoLang compiler and runtime implementations.
