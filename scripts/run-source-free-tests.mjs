@@ -20,8 +20,10 @@ function collectTests(dir, out = []) {
       collectTests(abs, out);
     } else if (entry.isFile()) {
       if (
-        /\.(test)\.(c?js|mjs)$/.test(entry.name) ||
-        ((rel.startsWith("test/") || rel.includes("/test/")) && /\.(c?js|mjs)$/.test(entry.name))
+        // Same file names as `node --test` discovers by default.
+        /[._-]test\.[cm]?js$/.test(entry.name) ||
+        /^test(-.*)?\.[cm]?js$/.test(entry.name) ||
+        ((rel.startsWith("test/") || rel.includes("/test/")) && /\.[cm]?js$/.test(entry.name))
       ) {
         out.push(rel);
       }
