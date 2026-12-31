@@ -1,7 +1,7 @@
 name: Full width temporal tree coordinate proof
 on:
   pull_request:
-    paths: ['formal/temporal-tree-coordinates-i64.smt2','.github/workflows/temporal-tree-coordinates-i64.yml']
+    paths: ['formal/tree-child-tag.smt2','formal/temporal-tree-coordinates-i64.smt2','.github/workflows/temporal-tree-coordinates-i64.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,3 +20,6 @@ jobs:
           z3 formal/temporal-tree-coordinates-i64.smt2 | tee result.txt
           printf '%s\n' unsat unsat unsat unsat unsat unsat unsat unsat sat sat > expected.txt
           diff -u expected.txt result.txt
+          z3 formal/tree-child-tag.smt2 | tee child.txt
+          printf '%s\n' unsat unsat unsat sat sat > child-expected.txt
+          diff -u child-expected.txt child.txt
