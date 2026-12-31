@@ -91,7 +91,7 @@ ATTO_API void        atto_native_host_destroy(atto_native_host *host);
  * "sent 0" and "sent nothing", so the caller has to say which it means. With
  * NULL, an ask settles as ATTO_E_NO_REPLY.
  */
-typedef struct {
+typedef struct atto_native_options {
     uint32_t size;                   /* sizeof(atto_native_options) */
     uint32_t mailbox_capacity;       /* 0 = runtime default */
     uint64_t max_heap_bytes;         /* 0 = 64 KiB */

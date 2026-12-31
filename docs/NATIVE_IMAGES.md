@@ -5,8 +5,7 @@ compiled to machine code. They share one `atto_system` with actors written in
 other languages: same mail, budgets, faults and CONTROL notices. It is a layer
 on the public API, and `actor.c` does not know about it.
 
-Scope: int state, int mail, Linux and macOS. Python can use it. The other eight
-language bindings cannot yet.
+Scope: int state, int mail, Linux and macOS. All nine language bindings can use it.
 
 ## Build an image
 
@@ -50,7 +49,9 @@ stays the caller's to give.
 
 `atto_native_publish(host, counter, next)` gives the live actor new code.
 
-## From Python
+## From other languages
+
+Every binding has the same three functions. In Python:
 
 ```python
 import atto_actors as atto
@@ -63,8 +64,22 @@ rt.call(counter, "Add", 5)          # ("Total", 5)
 rt.publish(counter, rt.load_image("counter-v2.so", "Counter", manifest="counter-v2.manifest"))
 ```
 
-Native and Python actors share the runtime. They message each other, and
-`run()` serves both.
+Native actors share the runtime with actors written in the host language. They
+message each other, and `run` serves both.
+
+| | Load | Spawn | New code |
+| --- | --- | --- | --- |
+| Python, Ruby | `rt.load_image` | `rt.spawn_native` | `rt.publish` |
+| Node, PHP | `rt.loadImage` | `rt.spawnNative` | `rt.publish` |
+| Java | `rt.loadImage` | `rt.spawnNative` | `rt.publish` |
+| .NET | `rt.LoadImage` | `rt.SpawnNative` | `rt.Publish` |
+| Rust | `NativeImage::load`, `.describe` | `rt.spawn_native` | `rt.publish` |
+| Go | `atto.LoadImage` | `rt.SpawnNative` | `rt.Publish` |
+| Erlang | `atto_actors:load_image` | `atto_actors:spawn_native` | `atto_actors:publish` |
+
+`publish` is only for native actors, and `upgrade` is only for the others. Each
+refuses the wrong kind. Erlang loads images and runs native turns on dirty
+schedulers, so a slow actor does not block the BEAM's normal ones.
 
 ## How image behavior maps
 
