@@ -208,7 +208,7 @@ When no backend command is supplied, the run exits non-success with explicit UNC
 1. Pin compilation frontend/host revisions, profile registry contract and all fixture hashes.
 2. Feed actual Java and LLVM non-executing check entrypoints into this harness; verify positive and negative cases.
 3. Add runtime-output cases only after explicit backend support; compare typed values, actor messages, ownership, async and resource limits.
-4. Add Wasm compile+instantiate and browser tests once the compiler emits actual Oreslang guest modules.
+4. Add Wasm compile+instantiate and browser tests once the compiler emits actual AttoLang guest modules.
 5. Extend environment-header fixtures when Java PR #586 is merged and LLVM implements equivalent checks.
 6. Publish provenance (platform, toolchain, source/tree commit, raw logs, status) for each real evidence run.
 
@@ -631,7 +631,7 @@ This is **not** native AttoLang codec execution or five-backend runtime parity e
 
 ### Optional real H.264 host-codec integration
 
-`tests/media-replay-ffmpeg-v1.test.mjs` generates 30 Annex-B H.264 frames using FFmpeg `libx264` with repeated SPS/PPS and IDR every 10 frames. It checks byte-identical replay after network interruption, decodes all 30 frames via `ffprobe`, and independently decodes 10 frames after a verified IDR restart. On hosts without FFmpeg/libx264/ffprobe it **reports an explicit skipped/unsupported case**, never a codec success. The local Node 22 test was actually executed against FFmpeg 7.1.5; this does not establish an Oreslang guest codec implementation.
+`tests/media-replay-ffmpeg-v1.test.mjs` generates 30 Annex-B H.264 frames using FFmpeg `libx264` with repeated SPS/PPS and IDR every 10 frames. It checks byte-identical replay after network interruption, decodes all 30 frames via `ffprobe`, and independently decodes 10 frames after a verified IDR restart. On hosts without FFmpeg/libx264/ffprobe it **reports an explicit skipped/unsupported case**, never a codec success. The local Node 22 test was actually executed against FFmpeg 7.1.5; this does not establish an AttoLang guest codec implementation.
 
 ## New proposed contracts
 
@@ -647,7 +647,7 @@ Normative proposal: [atto-spec #574](https://github.com/atto-lang/atto-spec/pull
 exhaustiveness, payload, zero-GC and actor-wire boundaries. Its
 [14 Git-blob-pinned positive/negative fixtures](contracts/enum-semantics-v1.json)
 cover Java, LLVM, Wasm, .NET and Forge as a **target** inventory.
-The Node fixture-integrity tests do not compile Oreslang, and no backend is
+The Node fixture-integrity tests do not compile AttoLang, and no backend is
 marked confirmed until real exact-source compiler checks and guest execution
 produce independently reviewable evidence. Enum methods and full portable
 wire codecs remain separate implementation/verification gates.
