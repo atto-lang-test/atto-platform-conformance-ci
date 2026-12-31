@@ -11,5 +11,6 @@ export function judge(c, run) {
   // program started before it was rejected.
   if (c.before_guest_code && stdout !== "") return false;
   return status > 0 && status < 126 && !/\bE_UNSUPPORTED\b/.test(stdout + "\n" + stderr)
-    && (stdout.includes(c.text) || stderr.includes(c.text));
+    // A list names the wordings of different compilers. Any one of them counts.
+    && [c.text].flat().some(text => stdout.includes(text) || stderr.includes(text));
 }

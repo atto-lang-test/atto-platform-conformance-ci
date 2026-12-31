@@ -27,7 +27,7 @@ test("the programs of each callable differ only in parameter order", () => {
     assert.equal(new Set([first, name, mixed]).size, 3);
     assert.equal(typeFirst(name), first);
     assert.equal(typeFirst(mixed), first);
-    const both = read(`reject-duplicate-${kind}.atto`);
+    const both = read(`reject-both-orders-${kind}.atto`);
     assert.ok(both.includes(`${head}(int a, bool b)`) && both.includes(`${head}(a: int, b: bool)`), kind);
   }
 });
@@ -35,8 +35,12 @@ test("the programs of each callable differ only in parameter order", () => {
 test("a duplicate must be rejected before the guest prints", () => {
   for (const c of manifest.cases.filter(c => c.expect === "fail")) {
     assert.ok(c.before_guest_code && read(c.source).includes('print("ran")'), c.source);
-    assert.ok(judge(c, { status: 1, stderr: `${c.text} hi` }));
-    assert.equal(judge(c, { status: 1, stdout: "ran", stderr: `${c.text} hi` }), false);
+    for (const text of c.text) {
+      assert.ok(judge(c, { status: 1, stderr: `${text} hi` }));
+      assert.equal(judge(c, { status: 1, stdout: "ran", stderr: `${text} hi` }), false);
+      assert.ok(!join(dir, c.source).includes(text), "a file name in an error must not count");
+    }
+    assert.equal(judge(c, { status: 1, stderr: `${c.source}: 4:22: E_SYNTAX: expected an identifier` }), false);
     assert.equal(judge(c, { status: 0 }), false);
   }
 });
