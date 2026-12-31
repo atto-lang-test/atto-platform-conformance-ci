@@ -39,7 +39,12 @@ mailbox execution remain **NOT_EXECUTED**.
 
 ## Bounded bool mailbox and `sends never` compiler parity (2026-11-19)
 
-`fixtures/typed-actor-bool-v1/actor-bool-never-parity-v1.atto` is
+**Update (2026-12-31):** the program names its field directly, which only a
+`define serial actor` may do, so the copy here now says `serial` (Git blob
+`f4b0e57da0e9cdeec052286314a9569762df2369`). The paragraphs below describe the
+earlier version, which is also the one the JS run executed.
+
+`fixtures/typed-actor-bool-v1/actor-bool-never-parity-v1.atto` was
 byte-identical (Git blob `a103999dd9b047e24ae79fedd88398374bc10590`)
 in `atto-source.rs`, the Rust-hosted `atto-source.llvm/frontend`,
 `atto-source.js` and this conformance repository. It declares

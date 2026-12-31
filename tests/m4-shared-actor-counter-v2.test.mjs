@@ -20,11 +20,12 @@ test('version 2 pins its exact source', async () => {
   assert.notEqual(v2.source_git_blob_sha, v1.source_git_blob_sha);
 });
 
-test('only the spelling of the two stop statements changed', async () => {
+test('only the serial marker and the two stop statements changed', async () => {
   const before = await text(v1.fixture);
   const after = await text(v2.fixture);
   assert.deepEqual(after.match(/^  stop! \w+;$/gm), ['  stop! first;', '  stop! second;']);
-  assert.equal(after.replaceAll('stop! ', 'stop '), before);
+  assert.equal(after.match(/^define serial actor Counter as \{$/gm).length, 1);
+  assert.equal(after.replaceAll('stop! ', 'stop ').replace('define serial actor', 'define actor'), before);
 });
 
 test('the program and its expected results are the same', () => {
