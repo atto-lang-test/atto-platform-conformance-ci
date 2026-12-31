@@ -97,7 +97,9 @@ function validateContractV1(contract) {
     errors.push("contract promotionRules keys do not match v1");
   }
   for(const [stage,expected] of Object.entries(expectedPromotionRules)) {
-    if(!sameOrderedStrings(rules?.[stage],expected))
+    // The rules of a stage are a set: every one must hold, in any order.
+    if(!Array.isArray(rules?.[stage]) ||
+       !sameOrderedStrings([...rules[stage]].sort(),[...expected].sort()))
       errors.push(`contract promotionRules mismatch for ${stage}`);
   }
   if(!sameOrderedStrings(contract.nonEvidence,expectedNonEvidence))
