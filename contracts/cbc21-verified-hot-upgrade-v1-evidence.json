@@ -213,6 +213,52 @@
       "notes": "Deploy layer end to end: over budget (budget < staged) is refused with status 6 before the migrator runs. migrator_called=0 is evidenced by a declining migrator being installed: had it run, the status would be 5. The old heap is byte-identical across the refusal. The heap-layer evidence (llvm #2254, cprev run 49060797376, migrate.over_budget) is kept as prior evidence."
     },
     {
+      "id": "HU02",
+      "profile": "rust-native",
+      "status": "TESTED",
+      "run_url": "https://github.com/gha-indie-worker-test/atto-ci-public/actions/runs/52989505259",
+      "runner": "ubuntu-24.04 (public mirror; atto-lang Actions queue for hours)",
+      "executed_material_steps": 2,
+      "source_repo": "atto-lang/atto-source.rs",
+      "source_pr": "https://github.com/atto-lang/atto-source.rs/pull/2453",
+      "source_sha": "d1b75652e55c688787ec03e3e874767c3c9d37b1",
+      "source_merge": "a5fded5825 (rs #2453 merged; the gate ran on the PR head source_sha)",
+      "admission": "COMPILE_TIME",
+      "diagnostic": "E_UPGRADE_MIGRATE_MISSING",
+      "markers": [
+        "only_a_derivable_upgrade_is_published",
+        "a_mode_that_skips_the_check_refuses_the_options"
+      ],
+      "notes": "attoc --upgrade-from refuses a renamed, removed or retyped field by name, exits 1 and writes neither a module nor a manifest. The verdict equals LLVM and Java on every shared vector each can express. The check is opt-in and trusts that the manifest describes the running code. The cited suite job (3,747 passed, 0 failed) is marked failed only because its strict Clippy step reports findings that are also on main.",
+      "runtime_evidence": {
+        "status": "UNSUPPORTED",
+        "notes": "This compiler has no live upgrade of a compiled actor, so there is no runtime staging that could refuse one."
+      }
+    },
+    {
+      "id": "HU03",
+      "profile": "rust-native",
+      "status": "TESTED",
+      "run_url": "https://github.com/gha-indie-worker-test/atto-ci-public/actions/runs/52989505259",
+      "runner": "ubuntu-24.04 (public mirror; atto-lang Actions queue for hours)",
+      "executed_material_steps": 2,
+      "source_repo": "atto-lang/atto-source.rs",
+      "source_pr": "https://github.com/atto-lang/atto-source.rs/pull/2453",
+      "source_sha": "d1b75652e55c688787ec03e3e874767c3c9d37b1",
+      "source_merge": "a5fded5825 (rs #2453 merged; the gate ran on the PR head source_sha)",
+      "admission": "COMPILE_TIME",
+      "diagnostic": "E_UPGRADE_FIELD_UNSOURCED",
+      "markers": [
+        "only_a_derivable_upgrade_is_published",
+        "a_mode_that_skips_the_check_refuses_the_options"
+      ],
+      "notes": "attoc --upgrade-from refuses a new field without a literal initializer by name, exits 1 and writes neither a module nor a manifest. The verdict equals LLVM and Java on every shared vector each can express. The check is opt-in and trusts that the manifest describes the running code. The cited suite job (3,747 passed, 0 failed) is marked failed only because its strict Clippy step reports findings that are also on main.",
+      "runtime_evidence": {
+        "status": "UNSUPPORTED",
+        "notes": "This compiler has no live upgrade of a compiled actor, so there is no runtime staging that could refuse one."
+      }
+    },
+    {
       "id": "HU14",
       "profile": "rust-native",
       "status": "UNSUPPORTED",

@@ -52,6 +52,13 @@ test('partial coverage is stated, never silently promoted', () => {
     const code = registry.cases.find(c => c.id === e.id).expected;
     assert.equal(e.diagnostic, code, e.id + ': compiler diagnostic');
     if (e.profile === 'llvm-native') assert.ok(e.markers.some(m => m.startsWith('ATTO_UPGRADE_CHECK_REFUSED ') && m.includes(code)));
+    if (e.profile === 'rust-native') {
+      // No live actor upgrade there: a compile-time refusal must not imply a runtime one.
+      assert.equal(e.runtime_evidence.status, 'UNSUPPORTED');
+      assert.equal(e.runtime_evidence.run_url, undefined);
+      assert.ok(e.runtime_evidence.notes.trim().length > 20, 'exclusion needs a reason');
+      continue;
+    }
     assert.equal(e.runtime_evidence.status, 'RUNTIME_ENFORCED', 'runtime evidence stays separate');
     assert.notEqual(e.runtime_evidence.run_url, e.run_url);
   }
