@@ -36,6 +36,27 @@ This repository is maintained at [atto-lang/atto-platform-conformance](https://g
 
 [Java PR #1736](https://github.com/atto-lang/atto-source.java/pull/1736) is the narrow **current-main** forward-port corresponding to this numerical fixture set. It preserves newer `Result` trap handling rather than overwriting it from stale [Java #1329](https://github.com/atto-lang/atto-source.java/pull/1329). Its source CI [run 44968407111](https://github.com/atto-lang/atto-source.java/actions/runs/44968407111) has zero steps; all target compiler lanes remain `not_executed`, including Java native AOT.
 
+## Parameter order: `int a` and `a: int`
+
+Every compiler must accept both orders in `fnc`, `routine` and `mtd` ([rule](https://github.com/atto-lang/atto-spec/blob/main/spec/01-source-and-syntax.md)):
+
+```atto
+fnc hi(int a, bool b) -> void {}
+fnc hi(a: int, b: bool) -> void {}
+
+routine hi(int a, bool b) -> void {}
+routine hi(a: int, b: bool) -> void {}
+
+mtd (X self) hi(int a, bool b) -> void {}
+mtd (X self) hi(a: int, b: bool) -> void {}
+```
+
+Each pair is one declaration written two ways, so declaring both in one program is a duplicate. The [twelve fixtures](fixtures/parameter-order-v1/manifest.json) cover each order, mixed lists and the duplicates. Run them against a compiler with:
+
+```sh
+node bin/std-async-composition-v1.mjs --backend <name> --suite parameter-order-v1 -- <command...>
+```
+
 ## Numeric guest source candidates — no execution proof
 
 [Manifest](fixtures/numeric-guest-v1/manifest.json) pins eleven canonical `.atto` programs for checked int/i64 division, remainder, zero divisors and MIN / -1 overflow. Each source has an independently verifiable Git blob SHA. Run `node --test tests/numeric-guest-source-v1.test.mjs` to validate the source-only contract (not compiler support).

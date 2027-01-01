@@ -6,7 +6,7 @@ use std::{fs, path::Path, process::Command};
 const CASES: [(&str, &str, &str, &str, &str); 4] = [
     ("ACTOR-BOOL-01", "ACCEPT", "NONE",
      "fixtures/typed-actor-bool-v1/actor-bool-never-parity-v1.atto",
-     "f4b0e57da0e9cdeec052286314a9569762df2369"),
+     "2634cf6fdb1d8bb74ded3eb9d6d0339a8d73300b"),
     ("ACTOR-BOOL-02", "REJECT", "E_ACTOR_RECEIVES",
      "fixtures/typed-actor-bool-v1/02-receives-handler-mismatch.atto",
      "fe76f70ef141b7bba74254ecaf7708f881144f32"),
@@ -39,7 +39,7 @@ fn verify(root: &Path) -> Result<usize, String> {
         }
         let source = fs::read_to_string(&absolute)
             .map_err(|e| format!("bad source UTF-8 {path}: {e}"))?;
-        // Only the accepted program names its field directly, so only it is serial.
+        // The accepted program is serial: it handles one message at a time.
         let header = if expected == "ACCEPT" { "define serial actor Flag" } else { "define actor Flag" };
         if !source.contains(header) ||
            !source.contains("receive(ActorMail<bool>") ||
