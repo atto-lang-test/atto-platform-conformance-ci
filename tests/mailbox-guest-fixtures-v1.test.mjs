@@ -30,9 +30,9 @@ test('canonical actor guest inventory is explicitly non-promoting',()=>{
 });
 test('all three checked-in source bytes equal the precise original LLVM git blobs',()=>{
   const originals={
-    'source-actor-send.ores':'49a765bcb1f9602ec8dfb11d4df68e58218fa075',
-    'source-actor-interleaved-stop.ores':'4131a2fd7a105b14e64d5a50c497319371414422',
-    'source-actor-send-after-stop.ores':'644a28fa99743c9254f01abe1bd60da092760d9c'
+    'source-actor-send.ores':'869b8c06d69d79f87832e0b994308f8e7f96c5e9',
+    'source-actor-interleaved-stop.ores':'8881d03d3b2efb2c5e1b70c5e6c124485840e5b7',
+    'source-actor-send-after-stop.ores':'0e65ad08fefe2f32a02b04fa7da0d762b07cbcf0'
   };
   for(const f of manifest.cases){
     const url=new URL(f.path,base);

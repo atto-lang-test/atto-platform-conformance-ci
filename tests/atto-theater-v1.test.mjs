@@ -16,7 +16,7 @@ test('shared canonical actor fixture is the exact cross-compiler Git blob',()=>{
   const blob=createHash('sha1')
     .update('blob '+theaterGuestSource.byteLength+String.fromCharCode(0))
     .update(theaterGuestSource).digest('hex');
-  assert.equal(blob,'17e0ce2a8af372bfe918bdb46666b7c1e9d12eab');
+  assert.equal(blob,'5f8fa3610e2545c7940fb61f853aa0ae06ca38b1');
   const s=theaterGuestSource.toString('utf8');
   assert.match(s,/define serial actor Counter receives int as/);
   assert.match(s,/receive\(ActorMail<int> mail\)/);

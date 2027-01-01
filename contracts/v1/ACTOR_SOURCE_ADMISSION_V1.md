@@ -6,8 +6,8 @@ This contract operationalizes a first slice of [the actor/ownership research cro
 
 ## Origin and precise limitations
 
-- `AO01_SOURCE_ORDER`: exact LLVM `main` fixture `tests/fixtures/source-actor-interleaved-stop.ores`, blob `4131a2fd7a105b14e64d5a50c497319371414422`. Source ordering and two distinct ActorRefs **do not prove physical overlap**.
-- `AO03_AFTER_STOP`: exact LLVM `main` fixture `tests/fixtures/source-actor-send-after-stop.ores`, blob `644a28fa99743c9254f01abe1bd60da092760d9c`. Compile-time rejection does not prove stale callback fencing.
+- `AO01_SOURCE_ORDER`: exact LLVM `main` fixture `tests/fixtures/source-actor-interleaved-stop.ores`, blob `8881d03d3b2efb2c5e1b70c5e6c124485840e5b7`. Source ordering and two distinct ActorRefs **do not prove physical overlap**.
+- `AO03_AFTER_STOP`: exact LLVM `main` fixture `tests/fixtures/source-actor-send-after-stop.ores`, blob `0e65ad08fefe2f32a02b04fa7da0d762b07cbcf0`. Compile-time rejection does not prove stale callback fencing.
 - `AO04_PRIVATE_STATE`: exact LLVM *draft* [#1215](https://github.com/ores-truffle-oreslang/oreslang-source.llvm/pull/1215) fixture `tests/fixtures/source-isolated-actor-sealed-write.ores`, with `stop!` in place of `stop`, blob `99df74a222ae8d366bb5bb43038ab5c1923c52b4`. One actor's sealed state is **not** distinct-two-heap proof; draft source may be absent from compiler `main`.
 - `OW03_NESTED_RETURN`, `OW03_CLOSURE_ESCAPE`, `OW03_SUSPENSION_ESCAPE`, `OW04_TASK_CAPTURE`: extracted source bodies from *draft* Java [#2098](https://github.com/ores-truffle-oreslang/oreslang-source.java/pull/2098), with semantic diagnostics from `StaticBorrowEscapeBoundaryTest.java`. Do not infer merged support.
 - `OW01_MOVE_AFTER_TAKE` and `OW02_ALIAS_MUTABLE`: **new candidate negative source syntax**; not yet proven to parse/reject for the intended semantic reason on any pinned compiler. They are expected to fail a real source-admission gate if the compiler has incompatible semantics; this is deliberate evidence, not an acceptable green result.
