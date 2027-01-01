@@ -1,6 +1,7 @@
 export function judge(c, run) {
   const { status, stdout = "", stderr = "" } = run;
   if (run.error || run.signal || !Number.isInteger(status) || status < 0) return false;
+  if (c.expect === "exit") return status === c.code;
   if (c.expect === "stdout") return status === 0 && stdout === c.text;
   if (c.expect === "stdout_contains") return status === 0 && stdout.includes(c.text);
   if (c.expect !== "fail") throw Error("unknown oracle");
